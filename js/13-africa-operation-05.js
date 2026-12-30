@@ -39,7 +39,7 @@ function tex05(){
 }
 function mats05(){
   tex05(); const HQ=MAT_HQ;
-  const L=(o,ex)=>{ if(!HQ) return new T.MeshLambertMaterial(o); const p=Object.assign({shininess:6,specular:0x0d0d0d},o,ex||{}); if(p.map&&p.bump!==false){ p.bumpMap=p.map; p.bumpScale=p.bumpScale||.03; } delete p.bump; return new T.MeshPhongMaterial(p); };
+  const L=(o,ex)=>{ if(!HQ){ const {bump,...props}=o; return new T.MeshLambertMaterial(props); } const p=Object.assign({shininess:6,specular:0x0d0d0d},o,ex||{}); if(p.map&&p.bump!==false){ p.bumpMap=p.map; p.bumpScale=p.bumpScale||.03; } delete p.bump; return new T.MeshPhongMaterial(p); };
   return {
     lime:L({map:TEX.lime5}), limeW:L({map:TEX.lime5,color:0xf2eee6}), ochre:L({map:TEX.ochre5}), pink:L({map:TEX.pink5}),
     fac:L({map:TEX.fac5}), facO:L({map:TEX.fac5,color:0xe2c8a2}), facP:L({map:TEX.fac5,color:0xe6d0c0}),

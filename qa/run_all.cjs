@@ -5,6 +5,9 @@
 const {spawnSync}=require('node:child_process'),fs=require('node:fs'),path=require('node:path');
 const ROOT=path.resolve(__dirname,'..'), quick=process.argv.includes('--rapido');
 const SUITE=[
+  ['test_knossos.cjs','Isolado','Cnossos, colisores e fuga'],
+  ['test_cp03h_browser.cjs','Navegador','Cnossos, investigação e retomada'],
+  ['test_crete_routes.cjs','Navegador','Rotas adicionais de Creta e extrações com IA parada'],
   ['test_pastor_texture.cjs','Isolado','Pastor: atlas original, UVs e orçamento'],
   ['test_pastor_scale_fur.cjs','Isolado','Pastor: porte, costuras, chão e capacete'],
   ['test_chania.cjs','Isolado','CP03G Chania'],

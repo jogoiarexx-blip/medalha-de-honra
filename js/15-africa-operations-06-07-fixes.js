@@ -7,7 +7,7 @@
 function mats06(){
   tex05(); const HQ=MAT_HQ;
   if(!TEX.rock6) TEX.rock6=canvasTex(256,256,(g,w,h)=>{ const R=mulberry32(606); g.fillStyle='#8a7258'; g.fillRect(0,0,w,h); for(let i=0;i<3000;i++){ g.fillStyle=R()<.5?`rgba(40,30,20,${R()*.15})`:`rgba(255,230,190,${R()*.1})`; g.fillRect(R()*w,R()*h,2+R()*8,1+R()*5); } for(let i=0;i<30;i++){ g.strokeStyle='rgba(50,36,24,.35)'; g.beginPath(); g.moveTo(R()*w,R()*h); g.lineTo(R()*w,R()*h); g.stroke(); } },5);
-  const L=(o,ex)=>{ if(!HQ) return new T.MeshLambertMaterial(o); const p=Object.assign({shininess:6,specular:0x0d0d0d},o,ex||{}); if(p.map&&p.bump!==false){ p.bumpMap=p.map; p.bumpScale=p.bumpScale||.04; } delete p.bump; return new T.MeshPhongMaterial(p); };
+  const L=(o,ex)=>{ if(!HQ){ const {bump,...props}=o; return new T.MeshLambertMaterial(props); } const p=Object.assign({shininess:6,specular:0x0d0d0d},o,ex||{}); if(p.map&&p.bump!==false){ p.bumpMap=p.map; p.bumpScale=p.bumpScale||.04; } delete p.bump; return new T.MeshPhongMaterial(p); };
   return {adobe:L({map:TEX.ochre5,color:0xe6c8a0}), adobeD:L({map:TEX.ochre5,color:0xb89870}), lime:L({map:TEX.lime5}), sand:L({map:TEX.dust5,color:0xe2c49a}), road:L({map:TEX.dust5,color:0xa89070}),
     tiles:L({map:TEX.terra5}), rock:L({map:TEX.rock6},{bumpScale:.08}), wood:L({map:TEX.wood,color:0x7a5534}), canvas:L({map:TEX.canvas||null,color:0xb8a682}), drum:L({color:0x6a3a24},{specular:0x332211,shininess:30}), drumG:L({color:0x4a5238},{specular:0x222222,shininess:30}),
     tank:L({color:0xa8aaa4},{specular:0x666666,shininess:50}), board:L({color:0x1e2a22}), cot:L({color:0x6a6450}), net:new T.MeshLambertMaterial({color:0x6a6a48,side:T.DoubleSide,transparent:true,opacity:.75}), red:new T.MeshBasicMaterial({color:0xff3a20}), barrier:L({color:0xe8e0d0}),
@@ -313,7 +313,7 @@ window.__SDP6={blowDisguise,showPapers,startRaid06,toggleHolster,zone06,takePhot
 let M7=null;
 function mats07(){
   tex05(); const HQ=MAT_HQ;
-  const L=(o,ex)=>{ if(!HQ) return new T.MeshLambertMaterial(o); return new T.MeshPhongMaterial(Object.assign({shininess:14,specular:0x1a1a1a},o,ex||{})); };
+  const L=(o,ex)=>{ if(!HQ){ const {bump,...props}=o; return new T.MeshLambertMaterial(props); } return new T.MeshPhongMaterial(Object.assign({shininess:14,specular:0x1a1a1a},o,ex||{})); };
   if(!TEX.tank7){ TEX.tank7=textTex(512,512,(g,w,h)=>{ const R=mulberry32(707); g.fillStyle='#b49c6c'; g.fillRect(0,0,w,h);
     for(let i=0;i<2200;i++){ g.fillStyle=R()<.5?`rgba(60,48,30,${R()*.12})`:`rgba(255,240,200,${R()*.08})`; g.fillRect(R()*w,R()*h,2+R()*10,1+R()*3); }
     for(let i=0;i<14;i++){ g.fillStyle=`rgba(40,30,18,${.05+R()*.08})`; g.fillRect(R()*w,0,3+R()*8,h); }

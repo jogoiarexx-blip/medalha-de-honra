@@ -181,7 +181,7 @@ function snapshot(){
   const P=G.player, A=G.ally;
   return {v:3,mission:G.levelId,diff:G.diff,time:G.time,savedAt:Date.now(),
     player:{x:P.pos.x,z:P.pos.z,yaw:P.yaw,hp:P.hp,cur:P.cur,weapons:[...P.weapons],ammo:JSON.parse(JSON.stringify(P.ammo)),key:P.key,nades:P.nades||0},
-    obj:Object.fromEntries(G.objectives.map(o=>[o.id,o.state])),flags:Object.assign({},G.flags),
+    obj:Object.fromEntries(G.objectives.map(o=>[o.id,o.state])),flags:Object.assign({},G.flags,G.level.snapshotFlags?.()),
     doors:Object.fromEntries(Object.values(W.doors).map(d=>[d.id,(d.state==='OPEN'||d.state==='OPENING')?'OPEN':d.state])),
     lamps:W.lamps.filter(l=>l.broken).map(l=>l.id),
     ally:A?{x:A.pos.x,z:A.pos.z,mode:A.mode,hp:Math.max(A.hp,70),joined:A.joined,hidden:A.hidden}:null,

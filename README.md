@@ -2,6 +2,12 @@
 
 FPS histórico de espionagem em Three.js/WebGL, distribuído pelo GitHub Pages.
 
+## Creta · revisão de 30/12/2026
+
+Na operação 10, siga as placas para a central elétrica a leste do furgão. Na 11, a estrada à esquerda do portão leva à escada do paiol oeste. Os dois desvios são opcionais.
+
+A [auditoria de Creta](qa-report/CRETA.md) registra os problemas reproduzidos, as mudanças e os testes. Execute `node qa/test_crete_routes.cjs` para repetir os percursos com a IA parada.
+
 ## Plano de melhorias e continuidade
 
 Consulte [CHECKPOINT_MELHORIAS.md](CHECKPOINT_MELHORIAS.md) para a análise atual, prioridades, evidências de teste e o ponto exato de retomada. Atualize esse arquivo ao encerrar cada etapa.

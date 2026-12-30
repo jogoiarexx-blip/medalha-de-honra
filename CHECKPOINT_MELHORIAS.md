@@ -1,23 +1,21 @@
 # Medalha de Honra — análise, melhorias e checkpoint
 
-Atualizado em **16/11/2026 (Brasil)**. Documento de continuidade: ler antes de cada nova alteração e atualizar ao encerrar o trabalho.
+Atualizado em **30/12/2026 (Brasil)**. Documento de continuidade: ler antes de cada nova alteração e atualizar ao encerrar o trabalho.
 
 ## 1. Onde paramos
 
 | Campo | Estado |
 |---|---|
 | Repositório correto | https://github.com/jogoiarexx-blip/medalha-de-honra |
-| Base analisada | `edca70c8f74a736921939ca149e9e83e9decea50` (`main`) |
-| Build atual | `pastor-2026-11-16` |
-| Entrega atual | Correção prioritária do pastor: porte procedural, superfície fechada e pelagem contínua |
-| Mudança de gameplay nesta revisão | Nenhuma; correção do renderizador do cachorro, poses e capacete |
-| Etapa atual | Pastor ENTREGUE: revisão, WebGL e matriz geral aprovados; integrado ao main |
-| Próximo trabalho | CP-03H: analisar cenário da operação 10 — O Que Há em Cnossos |
-| Campanha | 24 operações principais + 3 secretas registradas |
-| Fases com percurso humano comprovado | Nenhuma |
-| Integração da operação 01 | Objetivos, save/load e extração aprovados no Chromium com posições controladas; percurso normal pendente |
+| Base analisada | `364848c76f2c8c64a7b14794a55c3d9322c81ca5` (main) |
+| Build atual desta branch | `creta-2026-12-30` |
+| Entrega | [Auditoria, expansão e testes das operações 10 e 11](qa-report/CRETA.md) |
+| Campanha | 24 operações principais e 3 secretas |
+| Extrações automatizadas desta revisão | 10 e 11 com movimento, interações, IA parada e tempo controlado |
+| Percursos humanos comprovados | Nenhum |
+| Próximo trabalho | Medir dificuldade com IA ativa nas duas rotas e testar em Android físico |
 
-**Ponto de retomada:** correção do pastor entregue; consultar evidências ao fim. CP-03G continua entregue. CP-03H (Cnossos) está preservado em `checkpoint/cp03h-cnossos-pausado`, sem integração: retomar essa branch sobre o main com o reparo do pastor e resolver index/QA/checkpoint cuidadosamente. Preservar CP-03A/B/C/D/E/F/G, seleção de personagens, fallback procedural e lancha/barcos do porto. CP-02C, percurso humano e Android físico continuam pendentes.
+A revisão parcial de Cnossos (`0473678`) foi aproveitada seletivamente sobre a versão atual. Os modelos, poses, testes e texturas do pastor foram mantidos. Para continuar a campanha, a próxima operação na sequência é a 12. Os registros anteriores abaixo são históricos.
 
 ## 2. O que já existe e deve ser preservado
 

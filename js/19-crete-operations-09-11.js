@@ -399,6 +399,7 @@ LEVEL_ORDER.push('09');
    ========================================================= */
 const Y10=1.6;
 const ENEMY_DEFS_10=[
+  {id:'relay',x:90,z:10,weapon:'rifle',lantern:true,patrol:[[90,10],[98,10],[98,14],[90,14]]},
   {id:'u1',x:4,z:44,weapon:'rifle',helmet:true,patrol:[[4,45.6],[14,36],[4,45.6]]},
   {id:'u2',x:9,z:47,weapon:'rifle',patrol:[[9,47.4],[17,40],[9,47.4]]},
   {id:'u3',x:-6,z:34,yaw:2.4,weapon:'rifle',helmet:true},
@@ -432,7 +433,7 @@ function buildLevel10(){
   const sun=new T.DirectionalLight(0x8a9ad0,.3); sun.position.set(-30,60,-20); sun.target.position.set(0,0,0); scene.add(sun); scene.add(sun.target); scene.add(new T.AmbientLight(0x20263a,.22));
   floorPlane(190,170,10,4,M.sand,'stone',0); floorPlane(50,30,4,38,M.road,'stone',.01);
   const rock=(x0,x1,z0,z1,h)=>addBlock(x0,x1,z0,z1,h,{mat:M.rock,surf:'stone',top:M.rock,seg:4});
-  rock(-80,96,-82,-74,6); rock(-80,96,74,82,6); rock(-80,-72,-74,74,6); rock(88,96,-74,74,6);
+  rock(-80,96,-82,-74,6); rock(-80,96,74,82,6); rock(-80,-72,-74,74,6);
   rock(66,88,-74,-50,5); rock(66,72,-50,-30,4); rock(48,66,-74,-56,4);
   for(let i=0;i<40;i++){ const R=mulberry32(1000+i); const x=-60+R()*140, z=-60+R()*120; if(x>-40&&x<62&&z>-40&&z<52) continue; const t=new T.Mesh(new T.ConeGeometry(.9+R()*.6,3+R()*2.4,7),hm(0x1e2a1e)); t.position.set(x,1.6,z); scene.add(t); }
   for(const [x,z] of [[-30,30],[-34,40],[24,46],[30,40],[-44,-10],[-46,12],[60,30],[70,10]]) palm(x,z,5.4);
@@ -441,7 +442,7 @@ function buildLevel10(){
   stairSteps('z',22,1,-5,1,Y10-.2,7,M.lime,M.lime); stairSteps('x',30,1,-6,-1,Y10-.2,7,M.lime,M.lime); stairSteps('z',-28,-1,7,12,Y10-.2,7,M.lime,M.lime);
   const pw=(x0,x1,z0,z1,h,mat,cover)=>addBlock(x0,x1,z0,z1,h,{y0:Y10,mat:mat||M.adobe,surf:'stone',top:M.lime,seg:2,cover:!!cover});
   const red=new T.MeshLambertMaterial({color:0x8a2a1a}), blk=new T.MeshLambertMaterial({color:0x1a1614});
-  const column=(x,z,h)=>{ const c=new T.Mesh(new T.CylinderGeometry(.42,.3,h,12),red); c.position.set(x,Y10+h/2,z); c.userData.mat='stone'; scene.add(c); W.shootables.push(c); const cap=new T.Mesh(new T.CylinderGeometry(.55,.55,.3,12),blk); cap.position.set(x,Y10+h+.15,z); scene.add(cap); W.shootables.push(cap); cap.userData.mat='stone'; addSolidOnly(x-.42,x+.42,z-.42,z+.42,h+.3,Y10,true); };
+  const column=(x,z,h)=>{ const c=new T.Mesh(new T.CylinderGeometry(.42,.3,h,12),red); c.position.set(x,Y10+h/2,z); c.userData.mat='stone'; scene.add(c); W.shootables.push(c); const cap=new T.Mesh(new T.CylinderGeometry(.55,.55,.3,12),blk); cap.position.set(x,Y10+h+.15,z); scene.add(cap); W.shootables.push(cap); cap.userData.mat='stone'; addSolidOnly(x-.42,x+.42,z-.42,z+.42,h,Y10,true); addSolidOnly(x-.55,x+.55,z-.55,z+.55,.3,Y10+h,true); };
   // armazéns do oeste (corredores com jarros)
   pw(-36,-35.4,-24,8,3.2); pw(-36,-13,-24.6,-24,3.2);
   const jar=new T.LatheGeometry([[0,0],[.3,.05],[.42,.5],[.46,.9],[.36,1.3],[.22,1.45],[.24,1.55],[0,1.55]].map(p=>new T.Vector2(p[0],p[1])),10);
@@ -491,6 +492,7 @@ function buildLevel10(){
   const guide=new Actor({id:'manolis',x:62,z:-46,yaw:Math.PI*.8},{uniform:0x1a1a1a,pants:0x2a2a2a,skin:0xb08060,hair:0x1a1410,cap:'beret',capColor:0x111111,weapon:'rifle',boots:true}); removeShootables(guide.h.hitMeshes);
   // navegação
   const N=[];
+  const power=buildPowerStation10(M,Q,N);
   for(let x=-34;x<=28;x+=2.6) for(let z=-26;z<=20;z+=2.6) N.push({x,z});
   for(const zc of mags) for(let x=-34;x<=-17.4;x+=1.6) N.push({x,z:zc});
   for(let x=-12;x<=-5;x+=1.4) for(let z=-23;z<=-17;z+=1.5) N.push({x,z});
@@ -500,21 +502,33 @@ function buildLevel10(){
   for(const [x,z] of [[43.2,-8],[43.2,-4],[43.2,0],[48.6,-4],[46,-8.6],[46,2.6]]) N.push({x,z});
   N.push({x:-8.5,z:-15},{x:-8.5,z:-17.2},{x:-2,z:25.4},{x:33.6,z:-3.5},{x:9.5,z:-31.2});
   W.nav.nodes=N.filter(n=>!insideSolid(n.x,n.z,.4)); W.nav.link=4.4; buildNav();
-  return {sun,ledger,bull,braziers,mags,van,guide,spot};
+  return {sun,ledger,bull,braziers,mags,van,guide,spot,power};
 }
 function objectives10(){ return [
   {id:'evid',text:'Reúna provas do saque (0/3)',state:'active',marker:{x:-8.5,z:-20}},
   {id:'van',text:'Sabote o furgão goniômetro na área leste, ao pé da escadaria',state:'active',marker:{x:46,z:-4}},
   {id:'charge',text:'Arme a carga-relógio no armazém de munição (oeste)',state:'active',marker:{x:-22,z:-9}},
   {id:'escape',text:'Fuja até Manolis na ravina do Kairatos, a nordeste',state:'hidden',marker:{x:62,z:-46}},
+  {id:'power10',text:'Opcional: desligue a central elétrica a leste do furgão',state:'active',optional:true},
   {id:'allEvid',text:'Opcional: reúna as quatro provas',state:'active',optional:true},
   {id:'quietVan',text:'Opcional: sabote o furgão sem soar o alarme',state:'active',optional:true},
 ]; }
+function syncEvidence10(){
+  const F=G.flags,items=[['ledger',-6.8,-22.9],['bull',-10.8,-22.6],['crates',14,35.4],['ammo',-21,-9]];
+  F.evN=items.filter(([id])=>F['ev_'+id]).length;
+  const o=obj('evid');o.text='Reúna provas do saque ('+Math.min(3,F.evN)+'/3)';
+  const next=F.evN<3?items.find(([id])=>!F['ev_'+id]):null;o.marker=next?{x:next[1],z:next[2]}:null;
+}
 function evid10(id,txt){
-  const F=G.flags; if(F['ev_'+id]) return; F['ev_'+id]=true; F.evN=(F.evN||0)+1; const o=obj('evid'); o.text='Reúna provas do saque ('+Math.min(3,F.evN)+'/3)';
+  const F=G.flags; if(F['ev_'+id]) return; F['ev_'+id]=true; syncEvidence10(); const o=obj('evid');
   pickupMsg('Prova '+F.evN+'/4 — '+txt);
   if(F.evN>=3&&o.state==='active'){ complete('evid'); G.radioMsg('ÉLISE','Provas suficientes: Berlin está esvaziando Cnossos pelo porto de Chania.'); }
   if(F.evN>=4) complete('allEvid'); refreshObjectiveUI(); cp10();
+}
+function escapeBlock10(){
+  if(obj('escape').state!=='active') return 'Arme a carga-relógio antes de fugir';
+  for(const [id,text]of [['evid','Reúna três provas do saque antes de fugir'],['van','Sabote o furgão goniômetro antes de fugir'],['charge','Arme a carga-relógio antes de fugir']]) if(obj(id).state!=='done')return text;
+  return G.flags.boomed?null:'Manolis: “Espere a explosão, depois descemos.”';
 }
 function interact10(R){
   const I=W.interactables, F=()=>G.flags;
@@ -525,7 +539,7 @@ function interact10(R){
   I.push({id:'charge10',pt:()=>V3(-22,Y10+.9,R.mags[4]),r:2.4,hold:()=>G.diff==='veterano'?4:3,label:()=>F().armed?null:'Armar a carga-relógio nos caixotes de munição (segure)',
     use:()=>{ F().armed=true; F().boomLeft=G.diff==='recruta'?100:G.diff==='veterano'?60:80; complete('charge'); activate('escape'); AudioSys.play('unlock'); pickupMsg('Carga-relógio armada');
       G.radioMsg('ÉLISE','Lápis de tempo quebrado. Tenho pouco mais de um minuto para sair dessa colina.','warn'); cp10(); }});
-  I.push({id:'manolis',pt:()=>V3(62,1.5,-46),r:3,skip:true,label:()=>obj('escape').state==='active'?(F().boomed?'Seguir Manolis pela ravina':'Manolis: “Espere a explosão, depois descemos.”'):null,locked:()=>!F().boomed,use:()=>{ if(F().boomed) missionComplete(); }});
+  I.push({id:'manolis',pt:()=>V3(62,1.5,-46),r:3,skip:true,label:()=>obj('escape').state==='active'?(escapeBlock10()||'Seguir Manolis pela ravina'):null,locked:()=>!!escapeBlock10(),use:()=>{ if(!escapeBlock10()) missionComplete(); }});
 }
 function photos10(){
   W.photo.push({id:'crates10',label:'Caixotes “Kunstschutz — Berlin”',pos:V3(14,1.2,35.4),normal:V3(0,0,-1),max:9,obj:null,size:1.4,msg:'Antiguidades encaixotadas para Berlim, com o carimbo do Kunstschutz.',after:()=>evid10('crates','foto dos caixotes para Berlim')});
@@ -540,12 +554,15 @@ Transport: LKW Chania — Piräus — Berlin
 gez. Sonderführer R.`,pencil:'Caixotes de antiguidades para Berlim; os “de material de construção” são munição escondida nos armazéns do palácio.'};
 DOCS.planta10={title:'Cnossos',sub:'esboço do arqueólogo da Rede',map:'10',body:'',pencil:'Plataforma do palácio: armazéns a oeste, sala do trono ao norte do pátio, escadaria a leste.'};
 function drawMap10(g,w,h){
-  g.fillStyle='#1e2430'; g.fillRect(0,0,w,h); g.fillStyle='#e8dcc0'; g.fillRect(4,4,w-8,h-8); const S=(w-8)/130, X=x=>4+(x+50)*S, Z=z=>4+(z+50)*S;
+  g.fillStyle='#1e2430'; g.fillRect(0,0,w,h); g.fillStyle='#e8dcc0'; g.fillRect(4,4,w-8,h-8); const S=(w-8)/164, X=x=>4+(x+50)*S, Z=z=>4+(z+70)*S;
   const rect=(x0,x1,z0,z1,fill,stroke)=>{ g.fillStyle=fill; g.fillRect(X(x0),Z(z0),(x1-x0)*S,(z1-z0)*S); if(stroke){ g.strokeStyle=stroke; g.lineWidth=2; g.strokeRect(X(x0),Z(z0),(x1-x0)*S,(z1-z0)*S); } };
   rect(-36,30,-28,22,'#d4c4a0','#6a5232'); for(let k=0;k<10;k++) rect(-35.4,-16.6,-24+k*3.2,-24+k*3.2+1.2,'#8a7a5a',null); rect(-13,-4,-24,-16,'#b8a07a','#4a3a22');
   rect(30,60,-20,20,'#cbb894',null); rect(-20,24,25,50,'#cbb894',null); rect(66,88,-74,-30,'#7a7060',null);
   g.fillStyle='#2a2418'; g.textAlign='center'; const t=(s,x,z,f)=>{ g.font=f||'11px serif'; g.fillText(s,X(x),Z(z)); };
   t('ARMAZÉNS',-26,-26,'bold 11px serif'); t('munição (3–4)',-26,-12,'italic 10px serif'); t('sala do trono',-8.5,-25,'10px serif'); t('PÁTIO CENTRAL',0,-2,'bold 11px serif'); t('escadaria',34,-8,'italic 10px serif');
+  rect(68,80,-24,40,'#cbb894'); rect(80,104,10.5,17.5,'#cbb894');
+  rect(90,100,-6,4,'#b49768','#4a3a22');g.fillStyle='#2a2418';
+  t('CENTRAL',95,-9,'bold 11px serif');
   t('goniômetro',46,4,'10px serif'); t('chegada · caminhão',4,48,'10px serif'); t('Kunstschutz',14,32,'italic 10px serif'); t('holofote',0,-39,'italic 10px serif'); t('ravina do Kairatos',70,-26,'bold 11px serif'); t('Manolis',62,-50,'italic 10px serif');
 }
 function update10(dt){
@@ -568,7 +585,13 @@ function boom10(){
   if(settings.shake) G.player.shake=Math.min(1.8,G.player.shake+1.4); if(!G.alarm) raiseAlarm(); cp10();
 }
 function cp10(){ checkpoint(); }
-function restore10(s){ const F=G.flags, R=G.refs; if(F.ev_ledger) R.ledger.visible=false; if(F.ev_bull) R.bull.visible=false; if(F.armed&&!F.boomed) F.boomLeft=Math.max(F.boomLeft||0,25); if(F.boomed){ F.chain=null; scorchMark(V3(-24,Y10+.02,-8),5); } }
+function restore10(s){
+  const F=G.flags, R=G.refs; if(F.ev_ledger) R.ledger.visible=false; if(F.ev_bull) R.bull.visible=false;
+  syncEvidence10();for(const t of W.photo) if(F['photo_'+t.id]) t.taken=true;
+  if(F.powerCut)cutPower10();
+  if(F.armed&&!F.boomed) F.boomLeft=Math.max(F.boomLeft||0,25);
+  if(F.boomed){ F.chain=null; scorchMark(V3(-24,Y10+.02,-8),5); }
+}
 LEVELS['10']={id:'10',num:10,op:'Operação 10',name:'O Que Há em Cnossos',place:'Palácio de Cnossos, Creta',prev:'09',
   loadout:{weapons:['silenced','pistol'],ammo:{silenced:{mag:6,reserve:18},pistol:{mag:8,reserve:16}},cur:'silenced',camera:true},baseLight:.24,lightFn:light10,shadows:false,bloomTh:.75,grenades:true,
   build:()=>{ const r=buildLevel10(); photos10(); return r; },enemies:ENEMY_DEFS_10,ally:null,start:{x:1.4,z:44,yaw:-.3},startDocs:['planta10'],drawMap:drawMap10,
@@ -576,10 +599,12 @@ LEVELS['10']={id:'10',num:10,op:'Operação 10',name:'O Que Há em Cnossos',plac
   radio:{x:43.6,z:-7.6,fx:46,fz:-5.6},radioRun:'O oficial corre para o rádio do furgão!',alarmPos:V3(46,1.4,-4),alarmText:'Alarme em Cnossos! Lanternas em todo o palácio.',alarmObjective:'quietVan',
   alarmYes:'Cnossos acordou antes da hora. ',alarmLate:'O palácio só acordou com a explosão. ',alarmNo:'',alarmOk:()=>!!(G&&G.flags.boomed&&!G.flags.alarmEarly10),
   deathText:'A guarnição de Cnossos fechou as saídas do palácio.',
-  objectives:objectives10,interact:interact10,pickups:()=>{ addPickup('k_med1',12.4,37.6,'med',30,.1); addPickup('k_sil1',-10,-18.4,'silenced',6,Y10+.05); addPickup('k_nade1',47.6,-8.3,'nade',2,1.15); addPickup('k_med2',22,0,'med',35,Y10+.05); addPickup('k_pis1',-33,mags10mid(),'pistol',8,Y10+.05); G.player.nades=G.player.nades||0; },
+  objectives:objectives10,interact:R=>{interact10(R);powerInteraction10();},pickups:()=>{
+    addPickup('relay_med',92,1,'med',25);addPickup('relay_rounds',98,1,'silenced',6);
+    addPickup('k_med1',12.4,37.6,'med',30,.1); addPickup('k_sil1',-10,-18.4,'silenced',6,Y10+.05); addPickup('k_nade1',47.6,-8.3,'nade',2,1.15); addPickup('k_med2',22,0,'med',35,Y10+.05); addPickup('k_pis1',-33,mags10mid(),'pistol',8,Y10+.05); G.player.nades=G.player.nades||0; },
   update:(dt)=>{ if(G.alarm&&!G.flags.boomed) G.flags.alarmEarly10=true; update10(dt); },restore:restore10,
   resultTitle:'O que há em Cnossos',outro:['MANOLIS','Atrás de nós, a colina inteira acende. Amanhã os alemães vão dizer que foi um raio. Os velhos da aldeia vão saber que não foi.'],menuCam:{cx:-40,cz:40,y:8,tx:0,tz:0},ambient:'dawn',mist:{n:12,x0:-40,x1:60,z0:-40,z1:50,color:0x2a3248},
-  briefing:{meta:'CRETA — 12 DE MAIO DE 1943 — 23h00',paras:['O caminhão de Chania para no pátio sul do palácio de Cnossos. A Rede suspeitava: o Kunstschutz — o “serviço de proteção da arte” alemão — encaixota antiguidades para Berlim, e os caixotes de “material de construção” escondem munição nos armazéns de jarros do palácio.','À noite, só lanternas, braseiros e o holofote da torre norte. Reúna provas do saque, arranque as válvulas do furgão goniômetro que caça os rádios dos andartes e arme a carga-relógio na munição. Depois, corra até Manolis na ravina do Kairatos.'],list:['Três provas: livro-razão, peça roubada, fotos dos caixotes e da munição','Sabotar o furgão goniômetro (leste)','Carga-relógio nos armazéns; fuga pela ravina']}};
+  briefing:{meta:'CRETA — 12 DE MAIO DE 1943 — 23h00',paras:['O caminhão de Chania para no pátio sul do palácio de Cnossos. A Rede suspeitava: o Kunstschutz — o “serviço de proteção da arte” alemão — encaixota antiguidades para Berlim, e os caixotes de “material de construção” escondem munição nos armazéns de jarros do palácio.','À noite, só lanternas, braseiros e o holofote da torre norte. Reúna provas do saque, arranque as válvulas do furgão goniômetro que caça os rádios dos andartes e arme a carga-relógio na munição. Depois, corra até Manolis na ravina do Kairatos. Para apagar o holofote sem disparar, retire os fusíveis na central, no extremo leste.'],list:['Três provas: livro-razão, peça roubada, fotos dos caixotes e da munição','Sabotar o furgão goniômetro (leste)','Carga-relógio nos armazéns; fuga pela ravina']}};
 function mags10mid(){ return -24+6*3.2+2.2; }
 LEVEL_ORDER.push('10');
 
@@ -591,9 +616,10 @@ LEVEL_ORDER.push('10');
    ========================================================= */
 const Y11=4;
 const ENEMY_DEFS_11=[
-  {id:'a1',x:-40,z:8.4,yaw:Math.PI,weapon:'rifle',helmet:true},{id:'a2',x:-37,z:6.6,yaw:-2.4,weapon:'rifle'},
-  {id:'b1',x:0,z:6.4,yaw:Math.PI,weapon:'rifle',helmet:true},{id:'b2',x:3,z:4.4,yaw:2.6,weapon:'smg'},
-  {id:'c1',x:40,z:8.4,yaw:Math.PI,weapon:'rifle',helmet:true},{id:'c2',x:43,z:6.6,yaw:-2.6,weapon:'rifle'},
+  {id:'west',x:-68,z:30,weapon:'rifle',helmet:true,patrol:[[-68,30],[-58,30],[-58,33],[-68,33]]},
+  {id:'a1',x:-40,z:8.4,yaw:Math.PI,weapon:'rifle',helmet:true},{id:'a2',x:-37.6,z:5.6,yaw:-2.4,weapon:'rifle'},
+  {id:'b1',x:0,z:6.4,yaw:Math.PI,weapon:'rifle',helmet:true},{id:'b2',x:2.4,z:3.6,yaw:2.6,weapon:'smg'},
+  {id:'c1',x:40,z:8.4,yaw:Math.PI,weapon:'rifle',helmet:true},{id:'c2',x:42.4,z:5.6,yaw:-2.6,weapon:'rifle'},
   {id:'hq',x:-1.6,z:26,weapon:'pistol',officer:true,patrol:[[-1.6,26],[2.6,26],[2.6,22.6],[-1.6,22.6]]},
   {id:'ro',x:3.2,z:25.4,yaw:Math.PI/2,weapon:'pistol'},
   {id:'mgb',x:0,z:21.2,yaw:Math.PI,weapon:'smg',helmet:true,fixed:true,mg:true},
@@ -612,15 +638,15 @@ function buildLevel11(){
   const sun=new T.DirectionalLight(0xffc89a,.55); sun.position.set(60,24,-30); sun.target.position.set(0,0,20); scene.add(sun); scene.add(sun.target); scene.add(new T.AmbientLight(0x3a3a4a,.28));
   // mar e enseada
   const water=new T.Mesh(new T.PlaneGeometry(260,120),Q.water); water.rotation.x=-Math.PI/2; water.position.set(0,-.5,-90); scene.add(water);
-  floorPlane(200,160,0,30,M.sand,'stone',0);
+  floorPlane(200,140,0,40,M.sand,'stone',0);
   // plataforma da bateria no alto do penhasco
   addWalk(-66,64,-10,62,Y11,{mat:M.rock,top:M.dune,seg:5});
   stairSteps('z',-10,-1,56,59,Y11-.2,19,M.rock,M.rock);
   stairSteps('z',62,1,-2,2,Y11-.2,19,M.rock,M.rock);
   const rock=(x0,x1,z0,z1,h,y0)=>addBlock(x0,x1,z0,z1,h,{y0:y0||0,mat:M.rock,surf:'stone',top:M.rock,seg:4});
-  rock(-90,-66,-40,90,9); rock(64,90,-40,90,9);
+  rock(64,90,-40,90,9);
   addSolidOnly(-66,56,-10.4,-10,6,Y11); addSolidOnly(59,64,-10.4,-10,6,Y11); addSolidOnly(-66,-2,62,62.4,6,Y11); addSolidOnly(2,64,62,62.4,6,Y11); rock(-90,90,90,98,9); rock(-66,40,-24,-10,3); rock(40,52,-24,-14,2.4);
-  addSolidOnly(-90,90,-41,-40.6,4);
+  addSolidOnly(-90,90,-31,-30,4);
   const sb=(x0,x1,z0,z1,h)=>addBlock(x0,x1,z0,z1,h||1.7,{y0:Y11,mat:MAT.sandbag,surf:'sandbag',cover:true,seg:1});
   // trincheiras (labirinto) — paredes de sacos de areia
   const walls=[[-50,-30,14,15],[-26,-6,14,15],[6,26,14,15],[30,50,14,15],[-50,-49,15,30],[-34,-33,18,34],[-20,-19,15,26],[19,20,15,26],[33,34,18,34],[49,50,15,30],
@@ -636,7 +662,7 @@ function buildLevel11(){
     for(const m of [base,shield,br,brc]){ m.userData.mat='metal'; W.shootables.push(m); }
     addSolidOnly(x-1.7,x+1.7,z-1.7,z+1.7,2.4,Y11,true);
     const sx=x+(i===1?-3.6:3.4), sz=z+3; const stk=[]; for(let k=0;k<6;k++) stk.push([sx+(k%3)*.36-.36,Y11+.4+Math.floor(k/3)*.5,sz,.3,.8,.3,0]); const sm=instanced(new T.CylinderGeometry(.5,.5,1,8),hm(0xb08a3a),stk);
-    const stack={x:sx,z:sz,hp:90,state:'OK',im:sm}; addSolidOnly(sx-.7,sx+.7,sz-.3,sz+.3,1.3,Y11,true);
+    const stack={x:sx,z:sz,hp:90,state:'OK',im:sm}; stack.solid=addSolidOnly(sx-.7,sx+.7,sz-.3,sz+.3,1.3,Y11,true);
     const gun={i,x,z,g,cradle,br,state:'OK',fuse:0,stack,fireT:4+i*3.5,flashT:0};
     if(sm){ sm.userData.mat='metal'; sm.userData.zoneHit=(h,o)=>{ if(stack.state!=='OK') return; stack.hp-=computeDamage(o.weapon.dmg,h.distance,o.weapon.falloff,1); AudioSys.play('clank',h.point,.7); if(o.shooter==='player'){ hitMarker('equip'); limbTag(stack.hp<=0?'MUNIÇÃO · pegou fogo':'MUNIÇÃO'); } if(stack.hp<=0){ stack.state='BURN'; stack.t=1.6; AudioSys.play('flare',h.point,.8); } }; W.shootables.push(sm); }
     guns.push(gun); }
@@ -653,18 +679,42 @@ function buildLevel11(){
   addBlock(40,54,44,54,3,{y0:Y11,mat:M.wood,surf:'wood',top:MAT.roof,seg:2});
   for(const [x,z] of [[-24,22],[24,22],[-6,44],[6,44],[-44,30],[44,30]]) crate(x,z,1.1,1.05,Y11);
   // enseada e lancha
-  floorPlane(20,26,52,-23,M.dune,'stone',.01);
-  const mtb=new T.Group(); mtb.position.set(52,-.3,-46); mtb.rotation.y=.4; scene.add(mtb); { const h=new T.Mesh(BOX(4.2,1.8,20),hm(0x7a8288)); h.position.y=.5; mtb.add(h); const b=new T.Mesh(BOX(2.6,1.8,4),hm(0x6a7278)); b.position.set(0,2.2,-1); mtb.add(b); const f=new T.Mesh(BOX(.02,.6,.9),hm(0x1a2a6a)); f.position.set(0,3.6,7); mtb.add(f); }
-  const dinghy=new T.Mesh(BOX(1.6,.6,3.4),hm(0x3a3a2e)); dinghy.position.set(52,.3,-30); dinghy.rotation.y=.3; scene.add(dinghy);
+  floorPlane(20,20,52,-20,M.dune,'stone',.01);
+  const {mtb,dinghy}=rescueBoats11(Q);
+  creteBlock(54,54.35,-29.4,-29,0,1.55,M.wood,'wood');
+  addMesh(BOX(.3,.48,.3),MAT.bulb,54.17,1.77,-29.2,null);
+  creteTrim(54.17,2.05,-29.2,.48,.09,.48,Q.dark);
+  for(let k=0;k<5;k++){
+    const x=44+k*4.25;
+    creteTrim(x,-.25,-30,4.25,.5,.18,M.rock);
+  }
   // navegação
   const N=[];
+  const cache=buildWestFlank11(M,Q,N);
   for(let x=-62;x<=60;x+=2.6) for(let z=-8;z<=59;z+=2.6) N.push({x,z});
   for(let k=0;k<19;k++){ N.push({x:57.5,z:-10.2-k*.36-.18}); N.push({x:0,z:62.2+k*.36+.18}); }
-  for(let x=44;x<=62;x+=2.6) for(let z=-34;z<=-18;z+=2.6) N.push({x,z});
+  for(let x=44;x<=62;x+=2.6) for(let z=-29;z<=-18;z+=2.6) N.push({x,z});
   for(let x=-20;x<=20;x+=3) for(let z=70;z<=86;z+=3) N.push({x,z});
   N.push({x:57.5,z:-17.6},{x:57.5,z:-8.6},{x:0,z:69.4},{x:0,z:60.6},{x:0,z:29.8},{x:0,z:27.6},{x:-3,z:24},{x:3,z:26},{x:-1.6,z:26},{x:0,z:21.6});
   W.nav.nodes=N.filter(n=>!insideSolid(n.x,n.z,.4)); W.nav.link=3.8; buildNav();
-  return {sun,guns,radio11,mtb,dinghy};
+  return {sun,guns,radio11,mtb,dinghy,cache};
+}
+function removeStack11(st){
+  st.state='GONE';st.solid.active=false;
+  if(st.im){
+    st.im.visible=false;
+    const i=W.shootables.indexOf(st.im);
+    if(i>=0)W.shootables.splice(i,1);
+  }
+}
+function syncGuns11(){
+  const guns=G.refs.guns,o=obj('guns');
+  const n=guns.filter(g=>g.state==='DEAD').length;
+  const next=[guns[1],guns[0],guns[2]].find(g=>g.state==='OK');
+  o.text='Neutralize os canhões costeiros ('+n+'/3)';
+  o.marker=next?{x:next.x,z:next.z}:null;
+  refreshObjectiveUI();
+  return n;
 }
 function gunDestroy11(g){
   if(g.state==='DEAD') return; g.state='DEAD'; const p=V3(g.x,Y11+1.6,g.z);
@@ -672,7 +722,8 @@ function gunDestroy11(g){
   for(let k=0;k<4;k++) FX.puff(V3(g.x+rnd(-1,1),Y11+1.5+k,g.z+rnd(-1,1)),2,k<2?0xffb050:0x5a2a10,2.4-k*.2,.9+k*.3,V3(0,2.6+k,0),.9);
   FX.puff(V3(g.x,Y11+4,g.z),5,0x222020,2.6,5,V3(0,2,0),.6); g.cradle.rotation.x=-.35; g.br.position.z=-2.6; g.br.material=hm(0x1c1a18); scorchMark(V3(g.x,Y11+.02,g.z),3.6);
   if(g.stack.state==='OK'){ g.stack.state='BURN'; g.stack.t=.5; }
-  G.flags['gun'+g.i]=true; const n=G.refs.guns.filter(x=>x.state==='DEAD').length; const o=obj('guns'); o.text='Neutralize os canhões costeiros ('+n+'/3)'; refreshObjectiveUI();
+  G.flags['gun'+g.i]=true; const n=syncGuns11();
+  if(n===1&&!G.alarm)complete('quiet11');
   pickupMsg('Canhão '+(g.i+1)+' neutralizado'); if(settings.shake) G.player.shake=Math.min(1.6,G.player.shake+.9);
   if(n>=3){ complete('guns'); activate('cove'); if(!G.flags.convoyLate) complete('convoy'); G.radioMsg('MANOLIS','Os três calaram! Agora para a enseada — a lancha inglesa não espera o sol.','warn'); }
   cp11();
@@ -685,7 +736,7 @@ function onExplode11(pos,o){
 function updateGuns11(dt){
   const R=G.refs, F=G.flags, P=G.player;
   for(const g of R.guns){
-    const st=g.stack; if(st.state==='BURN'){ st.t-=dt; if(Math.random()<dt*16) FX.puff(V3(st.x,Y11+1.4,st.z),1,0xff8a30,.6,.4,V3(0,1.4,0),.8); if(st.t<=0){ st.state='GONE'; if(st.im) st.im.visible=false; explode(V3(st.x,Y11+.8,st.z),{r:6,dmgE:260,dmgP:110,src:'player',kind:'shell'}); AudioSys.play('fireball',V3(st.x,Y11+1,st.z),1.1); if(Math.hypot(st.x-g.x,st.z-g.z)<6) gunDestroy11(g); } }
+    const st=g.stack; if(st.state==='BURN'){ st.t-=dt; if(Math.random()<dt*16) FX.puff(V3(st.x,Y11+1.4,st.z),1,0xff8a30,.6,.4,V3(0,1.4,0),.8); if(st.t<=0){ removeStack11(st); explode(V3(st.x,Y11+.8,st.z),{r:6,dmgE:260,dmgP:110,src:'player',kind:'shell'}); AudioSys.play('fireball',V3(st.x,Y11+1,st.z),1.1); if(Math.hypot(st.x-g.x,st.z-g.z)<6) gunDestroy11(g); } }
     if(g.state==='ARMED'){ g.fuse-=dt; if(Math.random()<dt*8) FX.burst(V3(g.x,Y11+2,g.z+.6),1,0xffe0a0,1,.3,3); if(g.fuse<=0) gunDestroy11(g); }
     if(g.state==='OK'){ g.fireT-=dt; const crew=G.enemies.filter(e=>!e.dead&&e.def.gun===g.i&&e.state!=='COMBAT').length; if(g.fireT<=0&&crew>0){ g.fireT=11+Math.random()*4; const tip=V3(g.x,Y11+2.2,g.z-6.6); FX.puff(tip,3,0xffd080,1.6,.25,V3(0,.5,-3),.9); FX.puff(tip,4,0x6a6a6a,2.2,3,V3(0,1,-2),.5); AudioSys.play('tankfire',tip,1.2); g.flashT=.12; g.br.position.z=-2.6; if(settings.shake&&Math.hypot(P.pos.x-g.x,P.pos.z-g.z)<30) P.shake=Math.min(1.2,P.shake+.4); emitNoise(tip,8,'lure',null); }
       if(g.br.position.z>-3.2) g.br.position.z=Math.max(-3.2,g.br.position.z-dt*1.8); }
@@ -694,20 +745,26 @@ function updateGuns11(dt){
 function objectives11(){ return [
   {id:'guns',text:'Neutralize os canhões costeiros (0/3)',state:'active',marker:{x:0,z:2}},
   {id:'cove',text:'Desça para a enseada e embarque no bote da lancha inglesa',state:'hidden',marker:{x:52,z:-30}},
+  {id:'cache11',text:'Opcional: recolha a carga do paiol oeste',state:'active',optional:true},
   {id:'convoy',text:'Opcional: cale os canhões antes de o comboio passar',state:'active',optional:true},
   {id:'quiet11',text:'Opcional: neutralize o primeiro canhão sem soar o alarme',state:'active',optional:true},
 ]; }
 function interact11(R){
   const I=W.interactables, F=()=>G.flags;
+  cacheInteraction11();
   R.guns.forEach(g=>{
     I.push({id:'gc'+g.i,pt:()=>V3(g.x,Y11+1.6,g.z+1.4),r:2.4,skip:true,hold:()=>G.diff==='veterano'?3.6:2.8,
       label:()=>g.state!=='OK'?null:(F().charges11>0?'Prender carga-relógio na culatra do canhão '+(g.i+1)+' (segure)':(G.player.nades>0?'Enfiar uma granada no cano do canhão '+(g.i+1)+' (segure)':'Canhão '+(g.i+1)+' — precisa de carga ou granada')),
       locked:()=>!(F().charges11>0||G.player.nades>0),
-      use:()=>{ if(g.state!=='OK') return; if(F().charges11>0){ F().charges11--; g.fuse=8; pickupMsg('Carga presa — 8 s'); } else if(G.player.nades>0){ G.player.nades--; g.fuse=3.2; pickupMsg('Granada no cano — 3 s'); } else return; g.state='ARMED'; AudioSys.play('unlock'); if(!G.alarm&&obj('quiet11').state==='active') complete('quiet11'); }});
+      use:()=>{ if(g.state!=='OK') return; if(F().charges11>0){ F().charges11--; g.fuse=8; pickupMsg('Carga presa — 8 s'); } else if(G.player.nades>0){ G.player.nades--; g.fuse=3.2; pickupMsg('Granada no cano — 3 s'); } else return; g.state='ARMED'; AudioSys.play('unlock'); syncGuns11(); }});
   });
   I.push({id:'dinghy',pt:()=>V3(52,.8,-30),r:3,skip:true,label:()=>{ if(obj('cove').state!=='active') return null; const A=G.ally; if(A&&!A.dead&&A.downed) return 'Manolis está caído — reanime-o'; return 'Embarcar no bote'; },
-    locked:()=>{ const A=G.ally; return !!(A&&A.downed); }, use:()=>{ if(obj('cove').state==='active') missionComplete(); }});
+    locked:()=>!canBoard11(),use:()=>{ if(canBoard11()) missionComplete(); }});
   I.push({id:'man11',pt:()=>{ const A=G.ally; return V3(A.pos.x,A.pos.y+1.1,A.pos.z); },r:2.4,skip:true,label:()=>G.ally&&G.ally.downed?'Reanimar Manolis':null,hold:()=>1.6,use:()=>G.ally.revive()});
+}
+function canBoard11(){
+  return obj('cove').state==='active'&&obj('guns').state==='done'&&
+    G.refs.guns.every(g=>g.state==='DEAD')&&(!G.ally||(!G.ally.dead&&!G.ally.downed));
 }
 function update11(dt){
   const P=G.player, F=G.flags, R=G.refs, A=G.ally;
@@ -720,19 +777,44 @@ function update11(dt){
   if(obj('guns').state==='active'){ const left=Math.max(0,total-F.convT); G.progress={label:'Comboio diante da bateria em '+Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0'),v:1-F.convT/total}; if(left<=0&&!F.convoyLate){ F.convoyLate=true; failObjective('convoy'); G.radioMsg('MANOLIS','O comboio está passando… e os canhões ainda atiram. Rápido!','warn'); } }
   else G.progress=null;
   updateGuns11(dt);
-  const cs=$('#convChip'); if(cs&&G.levelId==='11'){ cs.hidden=false; const sig=R.guns.map(g=>g.state).join()+'|'+F.charges11; if(cs.dataset.sig!==sig){ cs.dataset.sig=sig; const lb=cs.querySelector('.lbl'); if(lb&&lb.firstChild) lb.firstChild.nodeValue='Baterias · '; cs.className='disg conv'+(R.guns.every(g=>g.state==='DEAD')?' ok':''); $('#convState').textContent=R.guns.filter(g=>g.state!=='DEAD').length+' ativas'; $('#convRow').innerHTML=R.guns.map(g=>'<span class="trk '+(g.state==='DEAD'?'wreck':g.state==='ARMED'?'burn':'')+'">C'+(g.i+1)+'</span>').join(''); $('#convSub').textContent='Cargas: '+F.charges11+' · granadas: '+(P.nades||0); } }
-  if(obj('cove').state==='active'&&!F.coveMsg&&P.pos.z<-12){ F.coveMsg=true; G.radioMsg('LANCHA','“Tocha, bote na praia. Dois minutos e vamos embora.”'); }
+  const cs=$('#convChip'); if(cs&&G.levelId==='11'){ cs.hidden=false; const sig=R.guns.map(g=>g.state).join()+'|'+F.charges11+'|'+P.nades; if(cs.dataset.sig!==sig){ cs.dataset.sig=sig; const lb=cs.querySelector('.lbl'); if(lb&&lb.firstChild) lb.firstChild.nodeValue='Baterias · '; cs.className='disg conv'+(R.guns.every(g=>g.state==='DEAD')?' ok':''); $('#convState').textContent=R.guns.filter(g=>g.state!=='DEAD').length+' ativas'; $('#convRow').innerHTML=R.guns.map(g=>'<span class="trk '+(g.state==='DEAD'?'wreck':g.state==='ARMED'?'burn':'')+'">C'+(g.i+1)+'</span>').join(''); $('#convSub').textContent='Cargas: '+F.charges11+' · granadas: '+(P.nades||0); } }
+  if(obj('cove').state==='active'&&!F.coveMsg&&P.pos.z<-12){ F.coveMsg=true; G.radioMsg('LANCHA','“Tocha, o bote está na praia. Procure a luz no fim da escada.”'); }
 }
 function cp11(){ checkpoint(); }
-function restore11(s){ const F=G.flags, R=G.refs; for(const g of R.guns) if(F['gun'+g.i]){ g.state='DEAD'; g.cradle.rotation.x=-.35; g.br.material=hm(0x1c1a18); g.stack.state='GONE'; if(g.stack.im) g.stack.im.visible=false; } F.mgSet=false; }
+// Também há checkpoints de outras ações enquanto uma segunda peça está armada.
+function snapshotFlags11(){
+  return {battery11:G.refs.guns.map(g=>({
+    fuse:g.state==='ARMED'?g.fuse:null, burn:g.stack.state==='BURN'?g.stack.t:null, hp:g.stack.hp
+  }))};
+}
+function restore11(s){
+  const F=G.flags,R=G.refs;
+  R.cache.visible=!F.cache11;
+  for(const g of R.guns){
+    if(F['gun'+g.i]){
+      g.state='DEAD';g.cradle.rotation.x=-.35;g.br.position.z=-2.6;g.br.material=hm(0x1c1a18);
+      removeStack11(g.stack);scorchMark(V3(g.x,Y11+.02,g.z),3.6);
+      continue;
+    }
+    const saved=F.battery11?.[g.i];
+    if(!saved)continue;
+    if(Number.isFinite(saved.fuse)){g.fuse=clamp(saved.fuse,.01,8);g.state='ARMED';}
+    if(Number.isFinite(saved.hp))g.stack.hp=clamp(saved.hp,0,90);
+    if(Number.isFinite(saved.burn)){g.stack.state='BURN';g.stack.t=clamp(saved.burn,.01,1.6);}
+  }
+  F.mgSet=false;syncGuns11();
+}
 function drawMap11(g,w,h){
-  g.fillStyle='#e8dcc0'; g.fillRect(0,0,w,h); const S=w/140, X=x=>(x+70)*S, Z=z=>(z+30)*S;
-  g.fillStyle='#9ab8c8'; g.fillRect(0,0,w,Z(-24)); g.fillStyle='#d8c8a4'; g.fillRect(X(-66),Z(-10),130*S,72*S); g.fillStyle='#e0d0a8'; g.fillRect(X(42),Z(-34),20*S,24*S);
+  g.fillStyle='#e8dcc0'; g.fillRect(0,0,w,h); const S=w/164, X=x=>(x+87)*S, Z=z=>(z+49)*S;
+  g.fillStyle='#9ab8c8'; g.fillRect(0,0,w,Z(-30)); g.fillStyle='#d8c8a4'; g.fillRect(X(-82),Z(-10),146*S,72*S); g.fillStyle='#e0d0a8'; g.fillRect(X(42),Z(-30),20*S,20*S);
   g.fillStyle='#8a7a5a'; for(const [a,b,c,d] of [[-50,-30,14,15],[-26,-6,14,15],[6,26,14,15],[30,50,14,15],[-50,-49,15,30],[-34,-33,18,34],[-20,-19,15,26],[19,20,15,26],[33,34,18,34],[49,50,15,30],[-44,-20,34,35],[20,44,34,35],[-8,8,38,39],[-30,-10,50,51],[10,30,50,51],[-10,-9,39,50],[9,10,39,50],[-50,-36,42,43],[36,50,42,43],[-60,-50,24,25],[50,60,24,25]]) g.fillRect(X(a),Z(c),(b-a)*S,Math.max(2,(d-c)*S));
   g.fillStyle='#8a2a1a'; for(const [x,z] of [[-40,4],[0,2],[40,4]]){ g.beginPath(); g.arc(X(x),Z(z),5*S,0,7); g.fill(); }
   g.fillStyle='#4a3a22'; g.fillRect(X(-6),Z(20),12*S,9*S);
   g.fillStyle='#2a2418'; g.textAlign='center'; const t=(s,x,z,f)=>{ g.font=f||'11px serif'; g.fillText(s,X(x),Z(z)); };
-  t('C1',-40,-2,'bold 12px serif'); t('C2',0,-4,'bold 12px serif'); t('C3',40,-2,'bold 12px serif'); t('comando',0,32,'10px serif'); t('trincheiras',-30,24,'italic 10px serif'); t('portão',0,64,'10px serif'); t('enseada',52,-26,'italic 11px serif'); t('lancha',52,-28+ -8,'italic 10px serif'); t('trilha do penhasco',58,-12,'italic 9px serif');
+  g.fillStyle='#c6a47a';g.fillRect(X(-76),Z(62),4*S,13*S);g.fillRect(X(-76),Z(73),76*S,4*S);
+  g.fillStyle='#4a3a22';g.fillRect(X(-79),Z(33),10*S,10*S);
+  t('PAIOL',-74,30,'bold 11px serif');t('escada oeste',-74,59);t('início',0,81);
+  t('C1',-40,-2,'bold 12px serif'); t('C2',0,-4,'bold 12px serif'); t('C3',40,-2,'bold 12px serif'); t('comando',0,32,'10px serif'); t('trincheiras',-30,24,'italic 10px serif'); t('portão',0,64,'10px serif'); t('enseada',52,-26,'italic 11px serif'); t('lancha',52,-40,'italic 10px serif'); t('trilha do penhasco',58,-12,'italic 9px serif');
 }
 DOCS.planta11={title:'Bateria de Ammoudara',sub:'croqui dos andartes',map:'11',body:'',pencil:'Três canhões de 15 cm voltados para o mar. Trincheiras em zigue-zague entre o portão e as peças. Trilha do penhasco a leste desce até a enseada.'};
 LEVELS['11']={id:'11',num:11,op:'Operação 11',name:'Labirinto',place:'Bateria costeira, oeste de Heraklion',prev:'10',
@@ -741,10 +823,12 @@ LEVELS['11']={id:'11',num:11,op:'Operação 11',name:'Labirinto',place:'Bateria 
   ally:{id:'man',x:3,z:72,yaw:Math.PI,name:'MANOLIS',title:'Manolis',hp:150,range:45,dmg:38,look:{uniform:0x1a1a1a,pants:0x2a2a2a,skin:0xb08060,hair:0x1a1410,cap:'beret',capColor:0x111111,weapon:'rifle'},failTitle:'Manolis não resistiu',failText:'Manolis ficou caído tempo demais nas trincheiras.'},
   start:{x:0,z:76,yaw:0},startDocs:['planta11'],drawMap:drawMap11,
   reinf:[{id:'n1',x:46,z:42,weapon:'smg',helmet:true,nades:1},{id:'n2',x:48,z:42,weapon:'rifle',helmet:true},{id:'n3',x:44,z:41,weapon:'rifle',helmet:true},{id:'n4',x:50,z:41,weapon:'smg',helmet:true}],
-  radio:{x:4,z:22.6,fx:4,fz:23.4},radioRun:'O operador corre para o rádio do abrigo de comando!',alarmPos:V3(4,Y11+1.2,23.4),alarmText:'Alarme na bateria! O barracão despeja soldados nas trincheiras.',alarmObjective:null,
+  radio:{x:4,z:22.6,fx:4,fz:23.4},radioRun:'O operador corre para o rádio do abrigo de comando!',alarmPos:V3(4,Y11+1.2,23.4),alarmText:'Alarme na bateria! O barracão despeja soldados nas trincheiras.',alarmObjective:'quiet11',
   alarmYes:'A bateria deu o alarme. ',alarmNo:'',deathText:'A guarnição da bateria fechou as trincheiras.',
-  objectives:objectives11,interact:interact11,pickups:()=>{ addPickup('l_nade1',-24,23.2,'nade',2,Y11+1.1); addPickup('l_nade2',24,23.2,'nade',2,Y11+1.1); addPickup('l_med1',-6,45.2,'med',35,Y11+1.1); addPickup('l_smg1',6,45.2,'smg',32,Y11+1.1); addPickup('l_med2',3,24.6,'med',30,Y11+.85); addPickup('l_nade3',-44,31.2,'nade',1,Y11+1.1); addPickup('l_med3',50,-20,'med',40,.1); G.player.nades=Math.max(G.player.nades||0,1); },
+  objectives:objectives11,interact:interact11,snapshotFlags:snapshotFlags11,pickups:()=>{
+    addPickup('west_med',-71,38,'med',25,Y11+.1);
+    addPickup('l_nade1',-24,23.2,'nade',2,Y11+1.1); addPickup('l_nade2',24,23.2,'nade',2,Y11+1.1); addPickup('l_med1',-6,45.2,'med',35,Y11+1.1); addPickup('l_smg1',6,45.2,'smg',32,Y11+1.1); addPickup('l_med2',3,24.6,'med',30,Y11+.85); addPickup('l_nade3',-44,31.2,'nade',1,Y11+1.1); addPickup('l_med3',50,-20,'med',40,.1); G.player.nades=Math.max(G.player.nades||0,1); },
   update:update11,restore:restore11,
   resultTitle:'Fim da campanha de Creta',outro:['ÉLISE','Da lancha, a bateria é só fumaça sobre o penhasco. O comboio passa inteiro. Manolis fica na praia acenando — a ilha é dele. A minha próxima parada, dizem, é um castelo na Vestfália.'],menuCam:{cx:30,cz:-30,y:10,tx:0,tz:10},ambient:'harbor',mist:{n:10,x0:-60,x1:60,z0:-30,z1:60,color:0x6a7088},
-  briefing:{meta:'CRETA — 13 DE MAIO DE 1943 — 05h30',paras:['A fuga de Cnossos terminou numa cabana de pastores com Manolis e uma mensagem de Londres: ao nascer do sol, um comboio aliado passa ao largo de Heraklion — bem diante de uma bateria costeira de três canhões de 15 cm.','A bateria é um labirinto de trincheiras de sacos de areia no alto do penhasco. Bala não estraga canhão: use as duas cargas da Rede, granadas na culatra ou a munição empilhada ao lado de cada peça. Depois, a trilha do penhasco leva à enseada, onde uma lancha inglesa espera.'],list:['Neutralizar os três canhões (carga, granada ou munição)','Manolis acompanha (G: segue/espera; reanime se cair)','Descer à enseada e embarcar no bote']}};
+  briefing:{meta:'CRETA — 13 DE MAIO DE 1943 — 05h30',paras:['A fuga de Cnossos terminou numa cabana de pastores com Manolis e uma mensagem de Londres: ao nascer do sol, um comboio aliado passa ao largo de Heraklion — bem diante de uma bateria costeira de três canhões de 15 cm.','A bateria é um labirinto de trincheiras de sacos de areia no alto do penhasco. Bala não estraga canhão: use as duas cargas da Rede, granadas na culatra ou a munição empilhada ao lado de cada peça. A estrada à esquerda do portão leva à escada de serviço e ao paiol oeste, com uma carga extra. Após a última peça, desça pela trilha leste até a lancha.'],list:['Neutralizar os três canhões (carga, granada ou munição)','Manolis acompanha (G: segue/espera; reanime se cair)','Descer à enseada e embarcar no bote']}};
 LEVEL_ORDER.push('11');

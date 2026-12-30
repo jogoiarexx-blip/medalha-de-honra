@@ -1,6 +1,6 @@
 # Matriz de QA por operação
 
-Gerado por `qa/test_operation_progress.cjs` · build `rev-abc-2026-11-11` · Chromium headless (SwiftShader).
+Gerado por `qa/test_operation_progress.cjs` · build `creta-2026-12-30` · Chromium headless (SwiftShader).
 
 **Leitura correta:** `PASSOU` vale só para o que a coluna exercita (ver cabeçalho do teste). `TRANSICAO` usa conclusão **forçada**; `OBJETIVOS` e `EXTRACAO` continuam `NÃO TESTADO` até haver playtest humano gravado. Nenhuma linha aqui significa "fase zerada".
 

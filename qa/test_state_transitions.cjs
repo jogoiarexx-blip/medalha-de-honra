@@ -13,8 +13,9 @@ withGame(async({page,logs})=>{
   await page.click('#bBriefBack'); await expect('voltar do dossiê',s=>s.app!=='MENU'||!s.stack.includes('menu')?'não voltou ao menu':'');
   await page.click('#bNew'); await page.click('#op01'); await page.click('#bStart');
   await expect('iniciar',s=>s.app!=='PLAYING'||s.level!=='01'||s.frozen?'missão não iniciou':'');
-  await page.waitForTimeout(600);
-  const t1=(await st()).t; if(!(t1>0)) f.push('o tempo de missão não avança em jogo');
+  // A compilação inicial de shaders em software pode ocupar mais de um quadro.
+  await page.waitForFunction(()=>APP.state==='PLAYING'&&!UI.frozen()&&G.time>0,null,{timeout:10000})
+    .catch(async()=>f.push('o tempo de missão não avança em jogo '+JSON.stringify(await st())));
   // documento: congela, Esc fecha, jogo retoma sem pausa presa
   await page.evaluate(()=>openDoc('shiftlog')); await expect('documento',s=>!s.frozen||!s.stack.includes('doc')?'documento não congelou o jogo':'');
   const tDoc=(await st()).t; await page.waitForTimeout(400); if(Math.abs((await st()).t-tDoc)>1e-6) f.push('simulação continuou com documento aberto');

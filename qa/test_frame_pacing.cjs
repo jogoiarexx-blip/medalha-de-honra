@@ -6,9 +6,12 @@ const {withGame,errorsOf,finish}=require('./lib/harness.cjs');
 withGame(async({page,logs})=>{
   const r=await page.evaluate(()=>{
     settings.autoRes=false; startPlaying(null,'01'); CHEATS.god=true;
-    const run=(seq,reps)=>{ acc=0; PERF.reset(); let sim=0, wall=0, maxSteps=0; const t0=simTime;
+    const run=(seq,reps)=>{ acc=0; PERF.reset(); let sim=0, wall=0, maxSteps=0;
+      // Captura por valor. No Chromium 133, o t0 lido diretamente do let global
+      // acompanhou simTime durante o laço e produziu deltas nulos após aquecimento.
+      const t0=Number(simTime.toFixed(9)), missionStart=G.time;
       for(let k=0;k<reps;k++) for(const ms of seq){ const dt=Math.min(SIM.maxFrame,ms/1000); if(ms/1000>SIM.maxFrame) PERF.drop(ms-SIM.maxFrame*1000); const n=advanceSim(dt); wall+=ms; maxSteps=Math.max(maxSteps,n); }
-      sim=(simTime-t0)*1000; return {wall,sim,backlog:acc*1000,dropped:PERF.droppedSimMs,events:PERF.droppedEvents,maxSteps,alpha:SIM.alpha}; };
+      sim=(simTime-t0)*1000; return {wall,sim,missionMs:(G.time-missionStart)*1000,stepsMs:PERF.simSteps*CFG.step*1000,backlog:acc*1000,dropped:PERF.droppedSimMs,events:PERF.droppedEvents,maxSteps,alpha:SIM.alpha}; };
     const out={};
     out.alternado=run([16.7,40,80],60);          // cenário da auditoria
     out.estavel60=run([16.6667],300);
@@ -25,7 +28,9 @@ withGame(async({page,logs})=>{
     return out;
   });
   const f=[], near=(a,b,tol)=>Math.abs(a-b)<=tol;
-  const acct=(k,o)=>{ if(!near(o.sim+o.backlog+o.dropped,o.wall,1)) f.push(k+': tempo não fecha — simulado '+o.sim.toFixed(1)+' + pendente '+o.backlog.toFixed(1)+' + descartado '+o.dropped.toFixed(1)+' ≠ real '+o.wall.toFixed(1)+' ms (perda silenciosa)'); };
+  const acct=(k,o)=>{
+    if(!near(o.sim,o.missionMs,.01)||!near(o.sim,o.stepsMs,.01))f.push(k+' relógios divergentes '+JSON.stringify(o));
+    if(!near(o.sim+o.backlog+o.dropped,o.wall,1)) f.push(k+': tempo não fecha — simulado '+o.sim.toFixed(1)+' + pendente '+o.backlog.toFixed(1)+' + descartado '+o.dropped.toFixed(1)+' ≠ real '+o.wall.toFixed(1)+' ms (perda silenciosa)'); };
   for(const k of ['alternado','estavel60','estavel144','trinta','pico','sobrecarga','travada']) acct(k,r[k]);
   for(const k of ['alternado','estavel60','estavel144','trinta','pico']) if(r[k].dropped>0) f.push(k+': descartou '+r[k].dropped.toFixed(1)+' ms sem necessidade');
   if(r.alternado.maxSteps>r.cfg.maxSteps) f.push('mais passos por quadro que o teto');

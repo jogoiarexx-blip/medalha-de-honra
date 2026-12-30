@@ -235,6 +235,8 @@ function polishLevel(L){
   improveDepotScenery(L);
   improveBirZitounScenery(L);
   improveChaniaScenery(L);
+  improveKnossosScenery(L);
+  if(L.id==='10'||L.id==='11')compactCreteMaterials();
   mergeDress();
   // poeira no ar em interiores
   G.motes=null; if(L.motes||['crypt'].includes(L.ambient)||['13','16','19','S1','S2','S3','05','06'].includes(L.id)) G.motes=makeMotes(500);
