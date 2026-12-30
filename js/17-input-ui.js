@@ -70,7 +70,7 @@ addEventListener('keydown',e=>{
     case 'KeyF': toggleLantern(); break;
     case 'KeyT': throwPebble(); break;
     case 'KeyM': openMap(); break;
-    case 'KeyI': if(G&&G.player&&!G.player.dead&&G.player.wpn.state!=='RELOAD'&&G.player.wpn.state!=='SWITCH') VM.inspectT=2.4; break;
+    case 'KeyI': inspectWeapon(); break;
   }
 });
 addEventListener('keyup',e=>{ keys[e.code]=false; blockedKeys.delete(e.code); });
@@ -152,6 +152,10 @@ function pollGamepad(dt){
 }
 /* toque */
 const touchState={move:null,look:null,trigger:null,fire:false,use:false};
+function inspectWeapon(){
+  if(!playing()||G.player.wpn.state!=='READY'||G.camMode||G.player.holster)return;
+  VM.inspectT=VM.inspectT>0?0:2.4;
+}
 function setupTouch(){
   APP.touch=true; setInputDevice('touch'); APP.noLock=true; document.body.classList.add('is-touch');
   const stick=$('#tStick'), mz=$('#tMove'), lz=$('#tLook');
@@ -182,6 +186,9 @@ function setupTouch(){
         btn.setPointerCapture(e.pointerId);
       } else if(t==='use') touchState.use=true;
       else if(t==='ads'){ input.adsToggled=!input.adsToggled; btn.classList.toggle('on',input.adsToggled); }
+      else if(t==='jump') input.jumpPressed=true;
+      else if(t==='surrender') demandSurrender();
+      else if(t==='inspect') inspectWeapon();
       else if(t==='reload') input.reloadPressed=true; else if(t==='swap') input.swapPressed=true;
       else if(t==='crouch'){ stanceCycle(); btn.classList.toggle('on',G.player.crouchOn||G.player.proneOn); }
       else if(t==='cam') toggleCamera(); else if(t==='lamp') toggleLantern(); else if(t==='stone') throwPebble(); else if(t==='nade') throwGrenade(); else if(t==='holster') toggleHolster(); else if(t==='map') openMap();
@@ -332,6 +339,11 @@ function updateAmmo(P,w,a){
     if(el.textContent!==String(value)) el.textContent=value;
   }
   write('#magNum',a.mag);write('#resNum',a.reserve);
+  if(APP.touch){
+    const rec=$('[data-t="reload"]');
+    rec.classList.toggle('low',(empty||low)&&!busy&&!!a.reserve);
+    rec.classList.toggle('on',reload);
+  }
   write('#wName',w.name);write('#wMode',w.mode);write('#wStat',status);
   if(APP.touch&&G.disguise) write('[data-t="holster"]',P.holster?'SACAR':'GUARD.');
   panel.classList.toggle('working',busy);
@@ -365,7 +377,16 @@ function updateHUD(dt){
   let sus=0, cbt=false; for(const e of G.enemies){ if(e.dead) continue; if((e.state==='COMBAT'||e.state==='RADIO')&&e.lostT<5) cbt=true; sus=Math.max(sus,e.awareness*(e.state==='INVESTIGATE'||e.state==='SEARCH'?1:.8)); if(e.state==='SEARCH') sus=Math.max(sus,.6); }
   const chip=$('#alertChip'); if(cbt){ chip.hidden=false; chip.className='chip cbt'; chip.textContent='Combate'; } else if(sus>.3){ chip.hidden=false; chip.className='chip sus'; chip.textContent=G.alarm?'Alarme · busca':'Suspeita'; } else chip.hidden=true;
   // aliado
-  $('#lampTag').hidden=!P.lantern; { const st=surrenderTarget(); const el=$('#surrHint'); if(el.hidden!==!st) el.hidden=!st; if(st){ const q=!(st.state==='COMBAT'||st.state==='RADIO')&&Math.hypot(P.pos.x-st.pos.x,P.pos.z-st.pos.z)<4.5; const tx=q?'Render em silêncio':'Mãos ao alto! (grita)'; if(el.dataset.t!==tx){ el.dataset.t=tx; el.innerHTML='<kbd>B</kbd> '+tx; } } } { const st=P.prone>.5?'Deitada':P.crouch>.5?'Agachada':''; const el=$('#stanceTag'); if(el.textContent!==st){ el.textContent=st; el.hidden=!st; } }
+  $('#lampTag').hidden=!P.lantern; { const st=!P.holster&&!G.camMode&&P.wpn.state==='READY'&&surrenderTarget(); const el=$('#surrHint');
+    if(APP.touch){
+      const surrender=$('[data-t="surrender"]'),jump=$('[data-t="jump"]');
+      surrender.hidden=!st;
+      jump.hidden=G.levelId==='20'||G.camMode;
+      $('.tbtns').classList.toggle('aiming',!!st);
+      $('[data-t="inspect"]').hidden=!!(G.camMode||P.holster);
+    }
+     if(el.hidden!==!st) el.hidden=!st; if(st){ const q=!(st.state==='COMBAT'||st.state==='RADIO')&&Math.hypot(P.pos.x-st.pos.x,P.pos.z-st.pos.z)<4.5; const tx=q?'Render em silêncio':'Mãos ao alto! (grita)'; const label=APP.device==='touch'?'RENDER':'B';
+    if(el.dataset.t!==tx+label){ el.dataset.t=tx+label; el.innerHTML='<kbd>'+label+'</kbd> '+tx; } } } { const st=P.prone>.5?'Deitada':P.crouch>.5?'Agachada':''; const el=$('#stanceTag'); if(el.textContent!==st){ el.textContent=st; el.hidden=!st; } }
   const A=G.ally, ac=$('#allyChip'); ac.hidden=!(A&&(A.joined||A.downed));
   if(!ac.hidden){ ac.classList.toggle('down',A.downed); $('#allyText').textContent=A.downed?`${A.nmT} no chão · ${Math.ceil(A.downT)} s`:`${A.nmT} · ${A.mode==='FOLLOW'?'seguindo':'aguardando'}`; $('#allyHp').style.width=(A.hp/A.maxHp*100)+'%'; ac.classList.toggle('is-faded',preset==='cinematic'&&!A.downed&&!tab); }
   for(const d of dmgArcs) if(d.busy){ const rel=angDiff(-P.yaw,d.bearing); d.el.style.transform=`rotate(${rel}rad)`; }
@@ -437,7 +458,7 @@ function updateCamera(dt){
   camera.position.set(cx,cy+eyeH+bob,cz);
   const sh=settings.shake?P.shake:0;
   camera.rotation.set(P.pitch+(Math.random()-.5)*.012*sh,P.yaw+(Math.random()-.5)*.012*sh,P.dead?Math.min(1.1,P.deadT):0);
-  const w=WEAPONS[P.cur]; setCameraFov(G.camMode?38:lerp(settings.fov,w.fovADS*settings.fov/75,P.adsT));
+  const w=WEAPONS[P.cur]; setCameraFov(G.camMode?38:lerp(settings.fov,w.fovADS*settings.fov/75,vmEase(P.adsT)));
 }
 const _vmBase=new T.Vector3(), _vmFwd=new T.Vector3();   // vetores de rascunho: nada de alocação por quadro
 function updateViewmodel(dt){
@@ -445,26 +466,51 @@ function updateViewmodel(dt){
   VM.root.position.copy(camera.position); VM.root.quaternion.copy(camera.quaternion);
   const usingScope=scoped();
   VM.root.visible=!P.dead&&!P.holster&&!usingScope;
-  VM.kick=lerp(VM.kick,0,1-Math.exp(-dt*14)); VM.kickRot=lerp(VM.kickRot,0,1-Math.exp(-dt*12));
+  const motion=VM_MOTION[P.cur],decay=Math.exp(-dt*motion.settle);
+  VM.kick*=decay;VM.kickRot*=Math.exp(-dt*motion.settle*.84);VM.roll*=decay;
+  VM.run=lerp(VM.run,P.sprinting?1:0,1-Math.exp(-dt*11));
+  const free=settings.bob?(1-P.adsT)*(P.wpn.state==='READY'?1:0):0;
+  const blend=1-Math.exp(-dt*14);
+  VM.swayX=lerp(VM.swayX,clamp(angDiff(VM.lastYaw??P.yaw,P.yaw),-.04,.04)*free,blend);
+  VM.swayY=lerp(VM.swayY,clamp(P.pitch-(VM.lastPitch??P.pitch),-.03,.03)*free,blend);
+  VM.lastYaw=P.yaw;VM.lastPitch=P.pitch;
   const s=P.wpn; let lower=0, rotZ=0, rotX=0; { const crawl=(P.prone||0)*clamp(Math.hypot(P.vx,P.vz)/.8,0,1)*(1-P.adsT); lower+=crawl*.55; rotZ+=Math.sin(P.bob*.5)*.12*crawl; }
   if(s.state==='SWITCH') lower=s.t<.28?s.t/.28:1-(s.t-.28)/.28;
-  if(P.sprinting){ lower=Math.max(lower,.35); rotZ=.35; }
+  if(VM.run>.002){ lower=Math.max(lower,.31*VM.run); rotZ=.35*VM.run; }
   if(s.wallBlock){ lower=Math.max(lower,.45); rotX=.6; }
-  if(s.state==='RELOAD'){ const w=WEAPONS[P.cur]; const tt=s.t/w.reload.end; const k=Math.sin(Math.min(1,tt)*Math.PI); lower=Math.max(lower,k*.4); rotZ=k*.6; rotX=-k*.2;
+  if(s.state==='RELOAD'){ const w=WEAPONS[P.cur]; const tt=s.t/w.reload.end; const k=Math.sin(Math.min(1,tt)*Math.PI); lower=Math.max(lower,k*.25); rotZ=k*motion.tilt; rotX=k*motion.pitch;
   }
   animateAction(m,P,s,WEAPONS[P.cur]);
-  if(m.lh){ if(s.state==='RELOAD'){ const w=WEAPONS[P.cur]; const tt=clamp(s.t/w.reload.end,0,1); const k=Math.sin(tt*Math.PI), k2=Math.sin(clamp((tt-.2)/.6,0,1)*Math.PI); m.lh.position.set((P.cur==='smg'?-.18:-.04)*k,-.3*k2-.04*k,.08*k2); m.lh.rotation.set(.6*k2,0,-.4*k2); } else { m.lh.position.multiplyScalar(1-Math.min(1,dt*12)); m.lh.rotation.x*=1-Math.min(1,dt*12); m.lh.rotation.z*=1-Math.min(1,dt*12); } }
-  let insY=0, insZ=0, insX=0; if(VM.inspectT>0){ if(P.adsT>.1||s.state!=='READY'&&s.state!=='IDLE'&&s.state!==undefined&&s.state!=='READY'||P.sprinting||G.lastFireT>simTime-.3) VM.inspectT=0; else { VM.inspectT-=dt; const t=1-VM.inspectT/2.4; const e1=Math.sin(clamp(t/.45,0,1)*Math.PI/2), e2=Math.sin(clamp((t-.45)/.4,0,1)*Math.PI); const back=t>.85?1-(t-.85)/.15:1; insZ=(.9*e1-1.4*e2*0)*back; insY=(-.7*e2)*back+(.25*e1)*back; insX=(-.25*e1+.35*e2)*back; } }
+  let insY=0,insZ=0,insX=0;
+  if(VM.inspectT>0){
+    if(P.adsT>.1||s.state!=='READY'||P.sprinting||G.lastFireT>simTime-.3||s.wallBlock)VM.inspectT=0;
+    else{
+      VM.inspectT=Math.max(0,VM.inspectT-dt);
+      const t=1-VM.inspectT/2.4,hold=vmEase(t/.21)*(1-vmEase((t-.78)/.22)),flip=vmEase((t-.37)/.28);
+      insZ=(.86-1.45*flip)*hold;insY=(.32-.85*flip)*hold;insX=(-.13+.3*flip)*hold;
+    }
+  }
   const sp=Math.hypot(P.vx,P.vz); const bobX=settings.bob?Math.sin(P.bob)*.012*clamp(sp/3,0,1):0, bobY=settings.bob?Math.abs(Math.cos(P.bob))*.01*clamp(sp/3,0,1):0;
-  const base=_vmBase.lerpVectors(m.hip,m.ads,P.adsT);
+  const base=_vmBase.lerpVectors(m.hip,m.ads,vmEase(P.adsT));
   m.g.position.set(base.x+bobX*(1-P.adsT*.85),base.y-bobY*(1-P.adsT*.85)-lower*.25,base.z+VM.kick);
-  m.g.rotation.set(VM.kickRot+rotX+insX,insY,rotZ+insZ); if(VM.inspectT>0) m.g.position.x-=.06*Math.abs(insZ);
+  m.g.position.x+=VM.swayX*.42-.07*Math.abs(insZ);
+  m.g.position.y+=VM.swayY*.42+.025*Math.abs(insZ);
+  m.g.position.z-=.048*Math.abs(insZ);
+  m.g.rotation.set(VM.kickRot+rotX+insX-VM.swayY,insY-VM.swayX,rotZ+insZ+VM.roll+VM.swayX);
+  if(settings.bob)m.g.rotation.z+=Math.sin(P.bob)*.045*VM.run;
   if(VM.throwT>0){ VM.throwT-=dt; const k=Math.sin(clamp(VM.throwT/.5,0,1)*Math.PI); m.g.position.y-=k*.22; m.g.rotation.x-=k*.5; }
   VM.flashT-=dt; VM.flash.visible=VM.flashT>0; if(VM.flash.visible){ VM.flash.position.copy(m.muzzle.position).applyQuaternion(m.g.quaternion).add(m.g.position);
     VM.flash.scale.setScalar(VM_RESPONSE[P.cur][2]*(.75+.25*Math.random()));
     VM.flash.rotation.z=Math.random()*3; }
   const lit=.2+P.light*.8; VM.amb.intensity=.34+lit*.44; VM.dl.intensity=.42+lit*.53+(VM.flash.visible?.65:0);
-  G.flashLightT-=dt; G.flashLight.position.copy(camera.position); G.flashLight.intensity=G.flashLightT>0?2.2:0;
+  // Reutiliza a mesma luz para o cano do jogador e clarões próximos.
+  if(G.flashLightT>0){
+    G.flashLight.position.copy(camera.position).addScaledVector(_vmFwd.set(0,0,-1).applyQuaternion(camera.quaternion),.32);
+    G.flashLight.intensity=(VM_RESPONSE[P.cur][2]||0)*3.1*Math.min(1,G.flashLightT*30);
+  }else if(G.remoteFlashT>0){
+    G.flashLight.position.copy(G.remoteFlash);G.flashLight.intensity=G.remoteFlashT*46;
+  }else G.flashLight.intensity=0;
+  G.flashLightT=Math.max(0,(G.flashLightT||0)-dt);G.remoteFlashT=Math.max(0,(G.remoteFlashT||0)-dt);
   VM.lamp.visible=P.lantern&&!P.dead; VM.lamp.position.y=-.25-P.adsT*.14+bobY; VM.lamp.rotation.z=bobX*3;
   { const lampOn=P.lantern&&!P.dead; for(const k in VM.models){ const mm=VM.models[k]; if(mm.lh) mm.lh.visible=!lampOn; } }
   const fwd=_vmFwd.set(0,0,-1).applyQuaternion(camera.quaternion); G.lanternLight.position.copy(camera.position).addScaledVector(fwd,.35); G.lanternLight.position.y-=.3;

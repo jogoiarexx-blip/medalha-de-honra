@@ -11,7 +11,7 @@ function fixture(){
   const wall={minX:-2,maxX:2,minY:0,maxY:3,minZ:-4.5,maxZ:-3.5,mesh,active:true};
   const root=new T.Group();scene.add(root);root.position.set(0,0,-9);
   const actor={h:{root}},renderer={shadowMap:{enabled:false,autoUpdate:true}};
-  const ctx=vm.createContext({T,scene,camera,G:{actors:[actor]},APP:{state:'PLAYING'},W:{solids:[wall]},renderer,settings:{quality:'medio'}});
+  const ctx=vm.createContext({T,simTime:0,breezePhase:{},staticBatches:()=>()=>{},contactLayer:()=>()=>{},scene,camera,G:{actors:[actor]},APP:{state:'PLAYING'},W:{solids:[wall]},renderer,settings:{quality:'medio'}});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/03b-visibility.js'),'utf8'),ctx);
   return {ctx,wall,root,actor,v:ctx.createVisibility()};
 }

@@ -37,5 +37,28 @@ withGame(async({page,logs})=>{
   if(!(state.yaw>yaw+.15&&state.fire&&!state.sprint&&state.mz>.9&&state.shots===1))f.push(JSON.stringify({yaw,state}));
   await send('touchCancel',[]);
   if(await page.evaluate(()=>{pollKeyboard();pollTouch();return !!(input.fire||input.mz||touchState.trigger);}))f.push('comando preso ao cancelar');
+  const tap=async name=>{
+    const point=await page.evaluate(name=>{
+      const r=document.querySelector('[data-t="'+name+'"]').getBoundingClientRect();
+      return {x:r.x+r.width/2,y:r.y+r.height/2,id:3};
+    },name);
+    await send('touchStart',[point]);await send('touchEnd',[]);
+  };
+  await tap('jump');
+  if(!await page.evaluate(()=>{updatePlayer(1/60);edgeReset();return G.player.vy>0;}))f.push('salto');
+  await page.evaluate(()=>{G.lastFireT=-10;G.player.sprinting=false;});
+  await tap('inspect');
+  if(!await page.evaluate(()=>{updateViewmodel(.12);return VM.inspectT>0;}))f.push('inspeção');
+  await page.evaluate(()=>{
+    const p=G.player,e=G.enemies[0];
+    p.yaw=0;p.pitch=0;p.adsT=1;
+    e.pos.copy(p.pos);e.pos.z-=1.9;e.yaw=0;e.dead=false;e.surrender=false;
+    e.state='IDLE';updateHUD(.016);
+  });
+  if(!await page.evaluate(()=>!!surrenderTarget()&&!$('[data-t="surrender"]').hidden))f.push('alvo de rendição');
+  else{
+    await tap('surrender');
+    if(!await page.evaluate(()=>G.enemies[0].surrAskT===simTime))f.push('pedido de rendição');
+  }
   finish('toque, mira e tiro',f.concat(errorsOf(logs)),'3 telas e gesto com dois dedos');
 },{touch:true,mobile:true,viewport:{width:844,height:390},initScript:()=>{window.requestAnimationFrame=()=>0;}}).catch(e=>{console.error(e);process.exit(1);});

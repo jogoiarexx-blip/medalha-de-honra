@@ -162,11 +162,27 @@ function buildNav(){
     if(d<(W.nav.link||17) && segClear2D(N[i].x,N[i].z,N[j].x,N[j].z,.36,true)){ W.nav.edges[i].push(j); W.nav.edges[j].push(i); }
   }
 }
+// Só os doze primeiros são consultados. Mantém empates na ordem do mapa,
+// sem criar e ordenar uma lista de todos os nós a cada rota.
+const nearestIds=new Int32Array(12),nearestDist=new Float64Array(12);
 function nearestNode(x,z){
-  const N=W.nav.nodes; if(!N.length) return -1;
-  const idx=N.map((n,i)=>[Math.hypot(n.x-x,n.z-z),i]).sort((a,b)=>a[0]-b[0]);
-  for(let k=0;k<Math.min(12,idx.length);k++){ const i=idx[k][1]; if(segClear2D(x,z,N[i].x,N[i].z,.22,true)) return i; }
-  return idx[0][1];
+  const nodes=W.nav.nodes;
+  let count=0;
+  for(let i=0;i<nodes.length;i++){
+    const dx=nodes[i].x-x,dz=nodes[i].z-z,d=dx*dx+dz*dz;
+    if(count===12&&d>=nearestDist[11])continue;
+    let j=Math.min(count,11);
+    while(j&&d<nearestDist[j-1]){
+      nearestDist[j]=nearestDist[j-1];nearestIds[j]=nearestIds[j-1];j--;
+    }
+    nearestDist[j]=d;nearestIds[j]=i;
+    if(count<12)count++;
+  }
+  for(let k=0;k<count;k++){
+    const i=nearestIds[k];
+    if(segClear2D(x,z,nodes[i].x,nodes[i].z,.22,true))return i;
+  }
+  return count?nearestIds[0]:-1;
 }
 function astar(a,b){
   const N=W.nav.nodes, n=N.length, g=new Float64Array(n).fill(Infinity), f=new Float64Array(n).fill(Infinity), came=new Int32Array(n).fill(-1), closed=new Uint8Array(n);

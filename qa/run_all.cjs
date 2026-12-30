@@ -5,6 +5,8 @@
 const {spawnSync}=require('node:child_process'),fs=require('node:fs'),path=require('node:path');
 const ROOT=path.resolve(__dirname,'..'), quick=process.argv.includes('--rapido');
 const SUITE=[
+  ['test_checkpoint_21.cjs','Navegador','Checkpoint, reforços e objetivos da Prefeitura'],
+  ['test_field_actions.cjs','Navegador','Coordenação, efeitos e sons preparados'],
   ['test_touch_aim.cjs','Navegador','Toque, mira e tiro com dois dedos'],
   ['test_visibility.cjs','Isolado','Oclusão visual e sombras'],
   ['test_field_sound.cjs','Navegador','Efeitos, atenuação, canais e estéreo'],

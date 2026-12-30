@@ -109,6 +109,25 @@ function weatherSurface(tex,wood){
     g.fillStyle=R()>.54?'rgba(255,242,204,.065)':'rgba(32,21,12,.083)';
     g.fillRect(Math.floor(R()*w),Math.floor(R()*h),wood?4+R()*13:1+R()*3,1);
   }
+  // Veios, marcas de infiltração e fissuras no próprio mapa compartilhado.
+  for(let i=0;i<Math.ceil(w*h/12500);i++){
+    let x=R()*w,y=R()*h;
+    const r=(.045+R()*.17)*Math.min(w,h);
+    const wash=g.createRadialGradient(x,y,0,x,y,r);
+    wash.addColorStop(0,wood?'rgba(64,26,10,.17)':'rgba(54,41,25,.12)');
+    wash.addColorStop(1,'rgba(45,34,21,0)');
+    g.fillStyle=wash;g.fillRect(x-r,y-r,r*2,r*2);
+    if(i%3)continue;
+    g.beginPath();g.moveTo(x,y);
+    const tilt=R()-.5;
+    for(let j=0;j<10;j++){
+      x+=wood?R()*8:(R()-.5+tilt)*5;y+=wood?R()-.5:1+R()*4;
+      g.lineTo(x,y);
+      if(!wood&&j===5){g.lineTo(x+6,y+4);g.lineTo(x+8,y+11);g.moveTo(x,y);}
+    }
+    g.strokeStyle='rgba(39,28,20,.31)';g.lineWidth=.85;g.stroke();
+    g.save();g.translate(1,0);g.strokeStyle='rgba(255,247,212,.16)';g.stroke();g.restore();
+  }
   g.restore(); tex.needsUpdate=true;
 }
 
@@ -194,6 +213,7 @@ function plantForest(trunks,tops,snow){
   if(!tops.length) return;
   const stem=instanced(new T.CylinderGeometry(.5,.65,1,6,1,true),hm(0x362821),trunks);
   const crown=instanced(pineCanopy(snow),new T.MeshLambertMaterial({vertexColors:true}),tops);
+  if(typeof foliage==='function')foliage(crown.material);
   const boxes=tops.map(([x,y,z,w,h,d])=>new T.Box3(V3(x-w,0,z-d),V3(x+w,y+h*.55,z+d)));
   const batches=[stem,crown].map(mesh=>{
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);

@@ -46,6 +46,7 @@ function wallStillFixed(s){
 
 function createVisibility(){
   const walls=W.solids.filter(solidWall);
+  const select=staticBatches(),contacts=contactLayer();
   const active=[],hidden=[],frustum=new T.Frustum(),clip=new T.Matrix4();
   const sphere=new T.Sphere(new T.Vector3(),2.1);
   const stats={hidden:0,outside:0,covered:0,shadowRefresh:false};
@@ -64,21 +65,24 @@ function createVisibility(){
       if(refresh) shadowAge=first?0:shadowAge%interval;
       stats.shadowRefresh=refresh;
     }else stats.shadowRefresh=false;
-    if(APP.state!=='PLAYING'||APP.debug) return;
+    breezePhase.value=simTime*1.26;
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    const idle=APP.state!=='PLAYING'||APP.debug;
+    select(frustum,idle||stats.shadowRefresh);
+    if(idle){contacts(frustum);return;}
     if(first){
       for(const a of G.actors) if(a.h.lodFar) lodSoldier(a);
       first=false;
     }
     // Um personagem fora da tela ainda pode projetar sombra dentro dela.
-    if(stats.shadowRefresh) return;
-    camera.updateMatrixWorld();
-    frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    if(stats.shadowRefresh){contacts(frustum);return;}
     active.length=0;
     for(const wall of walls) if(wallStillFixed(wall)) active.push(wall);
     for(const a of G.actors){
-      const root=a.h.root;
-      if(a.dead||a.downed||a.dogMesh||a.armored||!root.visible||root.parent!==scene||
-        root.scale.x!==1||root.scale.y!==1||root.scale.z!==1) continue;
+      const root=a.dogMesh||a.h.root;
+      if(a.dead||a.downed||a.armored||!root.visible||root.parent!==scene||
+        root.scale.x>1||root.scale.y>1||root.scale.z>1) continue;
       const p=root.position;
       sphere.center.copy(p);sphere.center.y+=1;
       let skip=!frustum.intersectsSphere(sphere);
@@ -93,6 +97,7 @@ function createVisibility(){
       if(skip){hidden.push(root);root.visible=false;}
     }
     stats.hidden=hidden.length;
+    contacts(frustum);
   }
   function end(){
     // Não vazar visibilidade para tiros, IA, câmera fotográfica ou saves.

@@ -105,7 +105,8 @@ function createFieldSound(c){
     const src=c.createBufferSource(), gain=c.createGain();
     src.buffer=bank.get(key);
     const pitch=mechanics[key]?({rifle:.86,mg:.76,smg:.93,silenced:1.12,pzf:.66,xbow:.71}[weapon]||1):1;
-    src.playbackRate.value=pitch*(.963+.074*Math.random());
+    // A variação de timbre não consome o gerador usado pela IA.
+    src.playbackRate.value=pitch*(1+.032*Math.sin(c.currentTime*157+active.size*4));
     if(name==='step'){foot^=1;o.pan=foot?-.072:.072;src.playbackRate.value*=foot?.967:1.032;}
     gain.gain.value=g;
     src.connect(gain);audio.route(gain,o);
@@ -113,5 +114,34 @@ function createFieldSound(c){
     src.start(c.currentTime+Math.min(.12,(o.distance||0)/343));
     return true;
   }
-  return {play,bank,active};
+  // Preparar um efeito por intervalo ocioso. Um disparo antecipado reutiliza
+  // exatamente o mesmo cache e nunca espera pela fila.
+  const queue=[],requested=new Set();
+  let pending=false;
+  function pump(){
+    pending=false;
+    while(queue.length){
+      const key=queue.shift();
+      if(bank.has(key))continue;
+      bank.set(key,synth(key));
+      break;
+    }
+    if(queue.length)schedule();
+  }
+  function schedule(){
+    if(pending)return;
+    pending=true;
+    if(typeof requestIdleCallback==='function') requestIdleCallback(pump,{timeout:400});
+    else setTimeout(pump,36);
+  }
+  function prepare(keys){
+    for(const k of keys){
+      const key=k==='pzf'?'rocket':k;
+      if(requested.has(key)||bank.has(key))continue;
+      if(![shots,steps,mechanics].some(o=>Object.prototype.hasOwnProperty.call(o,key))&&key!=='rocket'&&key!=='xbow')continue;
+      requested.add(key);queue.push(key);
+    }
+    if(queue.length)schedule();
+  }
+  return {play,bank,active,prepare};
 }

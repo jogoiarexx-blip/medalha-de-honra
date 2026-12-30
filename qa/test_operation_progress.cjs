@@ -46,18 +46,25 @@ withGame(async({page,logs})=>{
         if(!st.cp||st.source!=='main') return {fail:'checkpoint gravado não passou no validador ('+st.reason+')'};
         if(st.repaired.length) return {fail:'checkpoint recém-gravado precisou de conserto: '+st.repaired.join('; ')};
         return {}; });
-      if(row.CHECKPOINT==='PASSOU') await step('LOAD',()=>{ const ref={x:G.player.pos.x,z:G.player.pos.z,obj:JSON.stringify(G.objectives.map(o=>[o.id,o.state])),dead:G.enemies.filter(e=>e.dead).map(e=>e.id).sort().join(),n:G.enemies.length,doors:JSON.stringify(Object.values(W.doors).map(d=>[d.id,d.state==='OPENING'?'OPEN':d.state]).sort()),docs:G.docs.length};
-        const st=readStoredCheckpoint(); const savedPos={x:st.cp.player.x,z:st.cp.player.z}; startPlaying(st.cp);
+      if(row.CHECKPOINT==='PASSOU') await step('LOAD',()=>{
+        // O jogo continua rodando entre chamadas do navegador. Inclua reforços
+        // se já estavam salvos, sem exigir os que chegaram depois da gravação.
+        const st=readStoredCheckpoint(), saved=st.cp;
+        const ids=list=>list.map(e=>e.id).sort().join();
+        const states=obj=>JSON.stringify(Object.entries(obj).sort());
+        const ref={obj:states(saved.obj),dead:ids(saved.enemies.filter(e=>e.dead)),
+          ids:ids(saved.enemies),doors:states(saved.doors),docs:[...saved.docs].sort().join()};
+        const savedPos=saved.player; startPlaying(saved);
         if(APP.state!=='PLAYING') return {fail:'estado '+APP.state+' após carregar'};
         // Na 20 (sidecar em trilho) a própria fase recua o percurso alguns metros e retira os perseguidores ao restaurar: é o comportamento projetado.
         const onRails=G.levelId==='20';
         // O laço real continua entre CHECKPOINT e LOAD. O contrato é restaurar o save, não a posição viva posterior.
-        if(!onRails&&Math.hypot(G.player.pos.x-savedPos.x,G.player.pos.z-savedPos.z)>.05) return {fail:'posição do jogador não restaurada: '+JSON.stringify({saved:savedPos,liveBefore:[ref.x,ref.z],restored:[G.player.pos.x,G.player.pos.z]})};
-        if(JSON.stringify(G.objectives.map(o=>[o.id,o.state]))!==ref.obj) return {fail:'objetivos diferentes após carregar'};
+        if(!onRails&&Math.hypot(G.player.pos.x-savedPos.x,G.player.pos.z-savedPos.z)>.05) return {fail:'posição do jogador não restaurada: '+JSON.stringify({saved:savedPos,restored:[G.player.pos.x,G.player.pos.z]})};
+        if(states(Object.fromEntries(G.objectives.map(o=>[o.id,o.state])))!==ref.obj) return {fail:'objetivos diferentes após carregar'};
         if(!onRails&&G.enemies.filter(e=>e.dead).map(e=>e.id).sort().join()!==ref.dead) return {fail:'lista de inimigos abatidos diferente após carregar'};
-        if(G.enemies.length<ref.n) return {fail:'inimigos sumiram após carregar ('+G.enemies.length+' < '+ref.n+')'};
-        if(JSON.stringify(Object.values(W.doors).map(d=>[d.id,d.state==='OPENING'?'OPEN':d.state]).sort())!==ref.doors) return {fail:'estado das portas diferente após carregar'};
-        if(G.docs.length!==ref.docs) return {fail:'documentos diferentes após carregar'};
+        if(!onRails&&ids(G.enemies)!==ref.ids) return {fail:'inimigos diferentes do checkpoint: '+ids(G.enemies)+' / '+ref.ids};
+        if(states(Object.fromEntries(Object.values(W.doors).map(d=>[d.id,d.state==='OPENING'?'OPEN':d.state])))!==ref.doors) return {fail:'estado das portas diferente após carregar'};
+        if([...G.docs].sort().join()!==ref.docs) return {fail:'documentos diferentes após carregar'};
         const keepGod=CHEATS.god; CHEATS.god=true; try{ for(let i=0;i<180;i++) simStep(CFG.step); } finally { CHEATS.god=keepGod; }
         if(!G.cp) return {fail:'checkpoint em memória perdido (botão "Voltar ao checkpoint" sumiria)'};
         return onRails?{note:'fase em trilho: posição e perseguidores são reposicionados pela própria fase ao restaurar (não comparados)'}:{}; });

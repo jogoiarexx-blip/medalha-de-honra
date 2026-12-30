@@ -341,5 +341,5 @@ function goMenu(){
 function updateTouchButtons(){
   if(!APP.touch||!G||G._tbFor===G.levelId+'|'+!!G.ally+'|'+!!G.disguise) return; G._tbFor=G.levelId+'|'+!!G.ally+'|'+!!G.disguise; const L=G.level, P=G.player;
   const show={cam:!!(L.loadout&&L.loadout.camera),lamp:(L.baseLight||1)<.55,stone:true,nade:!!L.grenades,holster:!!G.disguise,map:true,ally:!!G.ally,journal:true,pause:true};
-  for(const b of document.querySelectorAll('.tsmall button')){ const k=b.dataset.t; b.hidden=show[k]===false; }
+  for(const b of document.querySelectorAll('.tsmall button')){ const k=b.dataset.t; if(k!=='inspect') b.hidden=show[k]===false; }
 }

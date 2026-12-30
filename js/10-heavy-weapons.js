@@ -162,6 +162,13 @@ function explode(pos,o){
   FX.burst(pos,big?30:22,0x3a3428,big?6:4.5,1.1,9.8,1);
   FX.puff(V3(pos.x,pos.y+.5,pos.z),big?9:7,0x5a524a,big?2:1.5,2.8,V3(0,1.1,0),.55);
   FX.puff(pos,3,0xffa040,big?1.3:.9,.28,V3(0,.6,0),.85);
+  if(MAT_HQ&&pos.y<1.2){
+    const n=big?9:6;
+    for(let i=0;i<n;i++){
+      const a=i*2*Math.PI/n,v=V3(Math.sin(a),.11,Math.cos(a)).multiplyScalar(big?4.5:3);
+      FX.puff(pos,1,0x9c8970,big?1.08:.72,1.25,v,.37);
+    }
+  }
   if(pos.y<.6) scorchMark(pos,big?2.2:1.5);
   if(!G.boomLight){ G.boomLight=new T.PointLight(0xffb060,0,24,2); scene.add(G.boomLight); }
   G.boomLight.position.set(pos.x,pos.y+1,pos.z); G.boomT=big?.75:.6;

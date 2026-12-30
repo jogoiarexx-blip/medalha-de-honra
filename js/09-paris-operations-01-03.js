@@ -337,7 +337,7 @@ function instanced(geo,mat,list){
   if(!list.length) return null;
   const im=new T.InstancedMesh(geo,mat,list.length), m=new T.Matrix4(), q=new T.Quaternion(), e=new T.Euler();
   list.forEach((it,i)=>{ e.set(it[7]||0,it[6]||0,0); q.setFromEuler(e); m.compose(V3(it[0],it[1],it[2]),q,V3(it[3],it[4],it[5])); im.setMatrixAt(i,m); });
-  im.instanceMatrix.needsUpdate=true; im.frustumCulled=false; scene.add(im); return im;
+  im.instanceMatrix.needsUpdate=true; im.frustumCulled=false; im.userData.fixedSet=true; scene.add(im); return im;
 }
 function chair(x,z,ry,mat){
   const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry; const m=mat||MAT.darkMetal;

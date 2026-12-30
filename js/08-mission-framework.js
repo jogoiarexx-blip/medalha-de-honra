@@ -180,19 +180,22 @@ function updateMission(dt){
 }
 
 /* ---------- salvamento (checkpoint) ---------- */
+// Mesma fronteira do armazenamento local, inclusive para marcadores aninhados.
+function checkpointCopy(data){ return JSON.parse(JSON.stringify(data)); }
 function snapshot(){
   const P=G.player, A=G.ally;
   return {v:3,mission:G.levelId,diff:G.diff,time:G.time,savedAt:Date.now(),
     player:{x:P.pos.x,z:P.pos.z,yaw:P.yaw,hp:P.hp,cur:P.cur,weapons:[...P.weapons],ammo:JSON.parse(JSON.stringify(P.ammo)),key:P.key,nades:P.nades||0},
-    obj:Object.fromEntries(G.objectives.map(o=>[o.id,o.state])),flags:Object.assign({},G.flags),
+    obj:Object.fromEntries(G.objectives.map(o=>[o.id,o.state])),flags:checkpointCopy(G.flags),
     doors:Object.fromEntries(Object.values(W.doors).map(d=>[d.id,(d.state==='OPEN'||d.state==='OPENING')?'OPEN':d.state])),
     lamps:W.lamps.filter(l=>l.broken).map(l=>l.id),
     ally:A?{x:A.pos.x,z:A.pos.z,mode:A.mode,hp:Math.max(A.hp,70),joined:A.joined,hidden:A.hidden}:null,
-    enemies:G.enemies.map(e=>({id:e.id,def:e.def,dead:e.dead,hp:e.hp,x:e.pos.x,z:e.pos.z,yaw:e.yaw,helmet:e.helmetState,helmetDur:e.helmetDur,cap:e.hasCap,weapon:e.hasWeapon,alert:e.alertLevel,lanternBroken:!!e.lanternBroken,ko:!!e.ko,asleep:!!e.asleep,wounds:e.wounds||null,wf:e.woundFloor||null})),
+    enemies:G.enemies.map(e=>({id:e.id,def:e.def?checkpointCopy(e.def):null,dead:e.dead,hp:e.hp,x:e.pos.x,z:e.pos.z,yaw:e.yaw,helmet:e.helmetState,helmetDur:e.helmetDur,cap:e.hasCap,weapon:e.hasWeapon,alert:e.alertLevel,lanternBroken:!!e.lanternBroken,ko:!!e.ko,asleep:!!e.asleep,wounds:e.wounds?{...e.wounds}:null,wf:e.woundFloor?{...e.woundFloor}:null})),
     taken:[...G.taken],docs:[...G.docs],stats:Object.assign({},G.stats),alarm:G.alarm,radioDead:G.radioDead,discovered:[...G.discovered]};
 }
 function checkpoint(){ if(!G||G.ending||G.player.dead) return; G.cp=snapshot(); writeCheckpoint(G.cp); }
-function applySave(s){
+function applySave(stored){
+  const s=checkpointCopy(stored);
   const P=G.player;
   // cópias: o estado de jogo não pode alterar o checkpoint guardado em G.cp
   P.pos.set(s.player.x,heightAt(s.player.x,s.player.z),s.player.z); P.ys=null; P.yaw=s.player.yaw; P.cur=s.player.cur; P.weapons=[...s.player.weapons]; P.ammo=JSON.parse(JSON.stringify(s.player.ammo)); P.key=!!s.player.key; if(s.player.nades!==undefined) P.nades=s.player.nades;
@@ -220,7 +223,7 @@ function applySave(s){
     else if(e.alertLevel){ e.state='RETURN'; e.setPath(e.post.x,e.post.z); }
   }
   if(G.level.restore) G.level.restore(s);
-  G.cp=s;
+  G.cp=stored;
 }
 
 /* ---------- conclusão / falha ---------- */

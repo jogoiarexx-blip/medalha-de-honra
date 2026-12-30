@@ -66,10 +66,19 @@ function upgradeVMHands(skin,sleeve){
       // palma e dorso
       const palm=BX(W*.9,H*.86,D*.62,skin); palm.position.set(0,0,D*.14); hg.add(palm);
       const knu=BX(W*.96,H*.9,D*.14,skin); knu.position.set(0,0,-D*.2); hg.add(knu);
-      // dedos fechados na empunhadura, com vincos
-      const fin=BX(W*1.02,H*.84,D*.36,skin); fin.position.set(-sd*W*.04,-H*.02,-D*.42); hg.add(fin);
-      for(let i=1;i<4;i++){ const c=BX(W*1.04,.0025,D*.37,crease); c.position.set(-sd*W*.04,H*.4-i*H*.21,-D*.42); hg.add(c); }
-      for(let i=0;i<4;i++){ const n=BX(.004,H*.13,D*.12,nail); n.position.set(-sd*W*.52,H*.3-i*H*.2,-D*.52); hg.add(n); }
+      // Falanges curvas com comprimento e flexão próprios, fundidas no lote da mão.
+      for(let i=0;i<4;i++){
+        const reach=[1.05,1,.93,.79][i],trigger=right&&i===0;
+        const y=H*(.301-i*.204),z=-D*(trigger?.48:.385);
+        const knuckle=BX(W*.87*reach,H*.193,D*.35,skin);
+        knuckle.position.set(sd*.045*W,y,z);knuckle.rotation.z=sd*(.055-i*.023);hg.add(knuckle);
+        const tip=BX(W*.32,H*.171,D*(trigger?.52:.32),skin);
+        tip.position.set(-sd*W*.414*reach,y-H*.012,z+D*(trigger?-.17:.05));
+        tip.rotation.y=sd*(trigger?-.27:.42);hg.add(tip);
+        const n=BX(.002,H*.094,D*.124,nail);n.position.copy(tip.position);
+        n.position.x-=sd*W*.162;n.rotation.y=tip.rotation.y;hg.add(n);
+        const line=BX(W*.62,H*.012,.0015,skinD);line.position.set(0,y-H*.09,z-.176*D);hg.add(line);
+      }
       // polegar por cima
       const t1=BX(W*.42,H*.24,D*.5,skin); t1.position.set(sd*W*.42,H*.38,-D*.12); t1.rotation.y=-sd*.25; hg.add(t1);
       const t2=BX(W*.36,H*.2,D*.32,skin); t2.position.set(sd*W*.32,H*.44,-D*.5); hg.add(t2); const tn=BX(W*.22,.004,D*.14,nail); tn.position.set(sd*W*.32,H*.545,-D*.58); hg.add(tn);
@@ -86,7 +95,7 @@ function upgradeVMHands(skin,sleeve){
       for(const s2 of [-1,1]){ const f=BX(.006,.006,L*.6,cuffM); f.quaternion.copy(q); f.rotateX(Math.PI/2); f.position.copy(wrist).addScaledVector(dir,L*.45).add(new T.Vector3(s2*W*.55,W*.3,0)); par.add(f); if(LHq) LHq.attach(f); } });
   }
 }
-function showVM(id){ VM.firedId=null; VM.flashT=VM.kick=VM.kickRot=VM.inspectT=0; VM.flash.visible=false; for(const k in VM.models) VM.models[k].g.visible=(k===id); }
+function showVM(id){ VM.firedId=null; VM.lastYaw=VM.lastPitch=null; VM.run=VM.swayX=VM.swayY=VM.roll=0; VM.flashT=VM.kick=VM.kickRot=VM.inspectT=0; VM.flash.visible=false; for(const k in VM.models) VM.models[k].g.visible=(k===id); }
 
 function currentSpread(){
   const P=G.player, w=WEAPONS[P.cur]; const moving=Math.hypot(P.vx,P.vz);
@@ -96,7 +105,7 @@ function currentSpread(){
 }
 function playerFire(){
   const P=G.player, w=WEAPONS[P.cur], a=P.ammo[P.cur];
-  VM.firedId=P.cur; G.lastFireT=simTime; if(CHEATS.ammo) a.mag++;
+  VM.firedId=P.cur; VM.roll=(G.shotId%2?1:-1)*VM_MOTION[P.cur].roll*(1-P.adsT*.7); G.lastFireT=simTime; if(CHEATS.ammo) a.mag++;
   if(w.bolt){ a.mag--; fireBolt12(); return; }
   if(w.rocket){ a.mag--; fireRocket(); return; }
   a.mag--; G.shotId++; G.stats.shots++;
@@ -317,12 +326,22 @@ function breakLamp(L,loud){
 }
 function emitNoise(pos,radius,kind,src){
   for(const e of G.enemies){
-    if(e.dead||e===src) continue; const d=Math.hypot(e.pos.x-pos.x,e.pos.z-pos.z);
+    if(e.dead||e===src) continue;
+    if(!e.asleep&&(e.state==='DISARMED'||e.state==='RECOVER'||
+      ((e.state==='COMBAT'||e.state==='RADIO')&&(kind!=='gunshot'||e.canSeeTarget))))continue;
+    const dx=e.pos.x-pos.x,dz=e.pos.z-pos.z;
+    if(dx*dx+dz*dz>=radius*radius)continue;
+    const d=Math.sqrt(dx*dx+dz*dz);
     let r=radius; if(d<r && segFirst(e.pos.x,e.pos.y+1.5,e.pos.z,pos.x,(pos.y||0)+1.4,pos.z)) r*=.55; if(d>=r) continue;
     if(e.asleep){ if(kind==='gunshot'||kind==='glass'||kind==='enemyshot'||d<2.2) e.wake(); else continue; }
     if(e.state==='COMBAT'||e.state==='RADIO'){ if(kind==='gunshot'&&!e.canSeeTarget) e.lastKnown={x:pos.x,z:pos.z}; continue; }
     if(e.state==='DISARMED'||e.state==='RECOVER') continue;
-    if(kind==='step'){ if(disguiseOn()) continue; e.awareness+=.18; if(e.awareness>.35) e.toInvestigate(pos.x,pos.z); }
+    if(kind==='step'||kind==='lure'||kind==='muffled'){
+      const strength=kind==='step'?1:kind==='lure'?2:3;
+      if(simTime<(e.listenUntil||0)&&strength<e.listenPriority)continue;
+      e.listenPriority=strength;e.listenUntil=simTime+(strength===1?.22:1.1);
+    }
+    if(kind==='step'){ if(disguiseOn()) continue; e.awareness+=.12+.12*(1-d/r); if(e.awareness>.35) e.toInvestigate(pos.x,pos.z); }
     else if(kind==='muffled'){ e.awareness=Math.min(.95,e.awareness+.45); e.toInvestigate(pos.x,pos.z); }
     else if(kind==='lure'){ e.awareness=Math.min(.9,e.awareness+.3); e.toInvestigate(pos.x,pos.z); }
     else if(kind==='enemyshot'){ e.alertLevel=1; e.awareness=Math.max(e.awareness,.7); e.toInvestigate(src?src.pos.x:pos.x,src?src.pos.z:pos.z); }

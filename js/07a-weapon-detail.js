@@ -149,7 +149,7 @@ function detailWeapons(gun,grip){
         box(g,.009,.031,.009,side*.012,.05,-.034,black);
       }
       for(const z of [-.34,-.79,-.83]) ring(g,.032,.016,0,.01,z,gun);
-      for(let j=0;j<6;j++) ring(g,.007,.075,-.05-j*.015,.052,-.138,brass);
+      for(let j=0;j<6;j++) ring(mag,.007,.075,-.05-j*.015,.052,-.138,brass);
       box(moving,.059,.014,.017,.045,.003,-.08,gun);
       box(g,.006,.03,.009,0,.054,-.785,black);
       box(g,.076,.095,.014,0,-.02,.107,black);
@@ -172,6 +172,17 @@ function detailWeapons(gun,grip){
       for(const side of [-1,1]) box(g,.006,.026,.009,side*.014,.031,.064,black);
       m.ads.y=-.048;
     }
+    if(id==='pistol'||id==='silenced'||id==='smg'){
+      for(const sign of [-1,1]){
+        const z=id==='silenced'?0:-.053;
+        box(g,.002,.008,.017,.017*sign,-.017,z,gun);
+        box(g,.002,.004,.004,.018*sign,-.017,z,rim);
+      }
+    }
+    if(id==='rifle'||id==='mg'){
+      for(const sign of [-1,1])for(let i=0;i<3;i++)
+        box(g,.003,.006,.006,sign*(id==='mg'?.036:.026),.007,-.053-i*.044,rim);
+    }
     packWeaponParts(g,new Set([mag,lh,moving,...(m.cords||[]).map(c=>c.cord)]),finishes);
     if(lh) packWeaponParts(lh,new Set(),finishes);
     if(moving.children.length) packWeaponParts(moving,new Set(),finishes);
@@ -179,6 +190,17 @@ function detailWeapons(gun,grip){
   }
 }
 
+// Valores em radianos e metros. O tempo de cada evento vem da arma.
+const VM_MOTION={
+  pistol:{tilt:.65,pitch:-.21,travel:[-.03,-.19,.04],roll:.036,settle:16},
+  silenced:{tilt:.46,pitch:-.12,travel:[0,-.18,.065],roll:.015,settle:18},
+  rifle:{tilt:.38,pitch:-.30,travel:[-.04,-.16,.10],roll:.054,settle:10},
+  smg:{tilt:-.34,pitch:-.17,travel:[-.245,-.035,.01],roll:.024,settle:19},
+  mg:{tilt:-.49,pitch:-.13,travel:[-.155,-.105,.06],roll:.029,settle:15},
+  pzf:{tilt:.24,pitch:-.39,travel:[-.14,.05,-.3],roll:.066,settle:9},
+  xbow:{tilt:.23,pitch:-.28,travel:[-.05,.125,.07],roll:.018,settle:13}
+};
+function vmEase(t){t=clamp(t,0,1);return t*t*(3-2*t);}
 const VM_RESPONSE={
   pistol:[.032,.11,.77],silenced:[.019,.045,0],smg:[.014,.043,.78],
   rifle:[.059,.135,1.3],mg:[.021,.057,1.12],pzf:[.08,.12,1.4],xbow:[.03,.034,0]
@@ -188,13 +210,20 @@ function animateAction(m,P,s,w){
   const id=P.cur, reload=s.state==='RELOAD', a=P.ammo[id];
   const loaded=!!a&&a.mag>0, single=w.rocket||w.bolt;
   const change=reload?clamp((s.t-w.reload.out)/(w.reload.in-w.reload.out),0,1):0;
-  const travel=Math.sin(change*Math.PI);
+  const travel=vmEase(change/.39)*(1-vmEase((change-.58)/.42));
+  const move=VM_MOTION[id].travel;
   m.mag.position.copy(m.magHome);
-  m.mag.visible=single?loaded||change>.68:true;
-  if(id==='smg') m.mag.position.x-=.24*travel;
-  else if(id==='mg') m.mag.position.x-=.13*travel;
-  else if(w.bolt) m.mag.position.y+=.09*travel;
-  else m.mag.position.y-=.14*travel;
+  m.mag.visible=single?loaded||change>.58:true;
+  m.mag.position.x+=move[0]*travel;
+  m.mag.position.y+=move[1]*travel;
+  m.mag.position.z+=move[2]*travel;
+  m.mag.rotation.z=travel*(id==='mg'?-.38:id==='smg'?.13:-.11);
+  if(m.lh){
+    const grip=reload?vmEase(s.t/w.reload.out)*(1-vmEase((s.t-w.reload.in)/(w.reload.end-w.reload.in))):0;
+    const side=id==='mg'?-.065:id==='smg'?-.025:id==='xbow'?0:.012;
+    m.lh.position.set(move[0]*travel*.88+grip*side,move[1]*travel-.02*grip,move[2]*travel+grip*.04);
+    m.lh.rotation.set(.35*travel,grip*.09,-grip*.15);
+  }
   if(w.bolt){
     const draw=loaded?1:change;
     for(const {cord,side} of m.cords){

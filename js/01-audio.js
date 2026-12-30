@@ -96,6 +96,8 @@ const AudioSys={
     const len=c.sampleRate; const b=c.createBuffer(1,len,c.sampleRate); const d=b.getChannelData(0); for(let i=0;i<len;i++) d[i]=Math.random()*2-1; this.noiseBuf=b;
     this.verbIn=c.createGain(); this.verbIn.gain.value=.18; const cv=c.createConvolver(); cv.buffer=this.makeIR(1.5,3); this.sfx.connect(this.verbIn); this.verbIn.connect(cv); cv.connect(this.master); this.conv=cv;
     this.field=createFieldSound(c);
+    this.field.prepare(['pistol','smg','eshot','stone','explosion','magout','magin','chamber',
+      'rifle','silenced','casing','rocket','tankfire','mg','xbow','dry','wood','metal','snow','sand','grass','cloth']);
     this.applyVolume(); this.startMusic(); this.combat=0;
   },
   makeIR(dur,decay){ const c=this.ctx, n=Math.floor(c.sampleRate*dur), b=c.createBuffer(2,n,c.sampleRate); for(let ch=0;ch<2;ch++){ const d=b.getChannelData(ch); for(let i=0;i<n;i++){ const t=i/n; d[i]=(Math.random()*2-1)*Math.pow(1-t,decay)*(i<c.sampleRate*.012?.35:1); } } return b; },

@@ -21,7 +21,7 @@ function lodSoldier(a){
   if(a.dogMesh) return; // o corpo humano é apenas uma área de acerto
   const L=a.h.lodFar; let far=false;
   if(APP.state==='PLAYING'&&!APP.debug){ const dx=a.pos.x-camera.position.x, dz=a.pos.z-camera.position.z, d2=dx*dx+dz*dz;
-    const scale=settings.quality==='baixo'?.70:settings.quality==='medio'?.9:1;
+    const scale=settings.quality==='baixo'?.54:settings.quality==='medio'?.69:1;
     const limit=(L.on?LOD_FAR_OUT:LOD_FAR_IN)*scale*75/camera.fov;
     far=d2>limit*limit; }
   if(LOD_STATS.force!==null) far=LOD_STATS.force;
@@ -64,7 +64,7 @@ class Actor{
     if(this.progT>1.6){ if(this.progPos.distanceTo(this.pos)<.25 && this.goal){ this.stuck=(this.stuck||0)+1; this.setPath(this.goal.x,this.goal.z); } else this.stuck=0; this.progT=0; this.progPos.copy(this.pos); }
     return false;
   }
-  muzzleWorld(){ ensureMatrices(); if(this.h.muzzle&&this.h.weapon&&this.h.weapon.parent===this.h.g.chest) return this.h.muzzle.getWorldPosition(V3()); return V3(this.pos.x,this.pos.y+1.35,this.pos.z); }
+  muzzleWorld(){ if(this.h.muzzle&&this.h.weapon&&this.h.weapon.parent===this.h.g.chest) return this.h.muzzle.getWorldPosition(V3()); return V3(this.pos.x,this.pos.y+1.35,this.pos.z); }
   localDir(dir){ const s=Math.sin(this.yaw), c=Math.cos(this.yaw); return {lx:dir.x*c-dir.z*s, lz:dir.x*s+dir.z*c}; }
   animate(dt){
     const g=this.h.g, r=this.react, k=Math.exp(-dt*7.5);
@@ -199,7 +199,7 @@ function medDress(x0,x1,z0,z1,h){ if(!MED_M){ const sh=[0x2a5a8a,0x2a7a6a,0x3a6a
   const pm=new T.Mesh(BOX(w+.2,.35,d+.2),M.lint); pm.position.set((x0+x1)/2,h+.05,(z0+z1)/2); dressAdd(pm);
 }
 function palmTree(x,z,s){ const R=mulberry32(((x*7+z*13)|0)+5); const lean=rnd(-.25,.25); const tr=new T.Mesh(new T.CylinderGeometry(.14*s,.24*s,5*s,7),new T.MeshLambertMaterial({color:0x7a6248})); tr.position.set(x+lean*1.2*s,2.5*s,z); tr.rotation.z=-lean*.5; dressAdd(tr);
-  const top=V3(x+lean*2.4*s,5*s,z); const lm=new T.MeshLambertMaterial({color:R()<.5?0x4a7a32:0x3e6a2a,side:T.DoubleSide}); for(let i=0;i<7;i++){ const a=i/7*Math.PI*2+R(); const f=new T.Mesh(new T.PlaneGeometry(.55*s,2.8*s),lm); f.geometry.translate(0,1.4*s,0); f.position.copy(top); f.rotation.set(0,a,0); f.rotateX(1.1+R()*.4); dressAdd(f); } }
+  const top=V3(x+lean*2.4*s,5*s,z); const lm=foliage(new T.MeshLambertMaterial({color:R()<.5?0x4a7a32:0x3e6a2a,side:T.DoubleSide})); for(let i=0;i<7;i++){ const a=i/7*Math.PI*2+R(); const f=new T.Mesh(new T.PlaneGeometry(.55*s,2.8*s),lm); f.geometry.translate(0,1.4*s,0); f.position.copy(top); f.rotation.set(0,a,0); f.rotateX(1.1+R()*.4); dressAdd(f); } }
 function ringAlpine(id){ const N=W.nav.nodes; let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; for(const n of N){ x0=Math.min(x0,n.x); x1=Math.max(x1,n.x); z0=Math.min(z0,n.z); z1=Math.max(z1,n.z); }
   const snow=['18','20'].includes(id), R=mulberry32(5151+(+id)); const hill=new T.MeshLambertMaterial({color:snow?0xdfe6ee:0x3a4a34}), rock=new T.MeshLambertMaterial({color:snow?0x8a8e94:0x6a6a62}), fir=new T.MeshLambertMaterial({color:0x1e3424}), cap=new T.MeshLambertMaterial({color:0xe8eef4}), trunk=new T.MeshLambertMaterial({color:0x3a2a1e});
   for(let i=0;i<40;i++){ const side=Math.floor(R()*4), t=R(), off=14+R()*40; let x,z; if(side===0){ x=x0+(x1-x0)*t; z=z0-off; } else if(side===1){ x=x0+(x1-x0)*t; z=z1+off; } else if(side===2){ x=x0-off; z=z0+(z1-z0)*t; } else { x=x1+off; z=z0+(z1-z0)*t; }
@@ -246,7 +246,7 @@ function polishLevel(L){
 function makeMotes(n){ const g=new T.BufferGeometry(), p=new Float32Array(n*3), ph=new Float32Array(n); for(let i=0;i<n;i++){ p[i*3]=rnd(-9,9); p[i*3+1]=rnd(.2,4.5); p[i*3+2]=rnd(-9,9); ph[i]=Math.random()*6.28; } g.setAttribute('position',new T.BufferAttribute(p,3)); const m=new T.Points(g,new T.PointsMaterial({color:0xffe8c0,size:.025,transparent:true,opacity:.5,depthWrite:false,blending:T.AdditiveBlending})); m.frustumCulled=false; m.userData.ph=ph; scene.add(m); return m; }
 function motesTick(dt){ const M=G&&G.motes; if(!M) return; const a=M.geometry.attributes.position, p=a.array, ph=M.userData.ph, c=camera.position; for(let i=0,j=0;i<p.length;i+=3,j++){ p[i]+=Math.sin(simTime*.3+ph[j])*dt*.05; p[i+1]+=Math.sin(simTime*.21+ph[j]*1.7)*dt*.04; p[i+2]+=Math.cos(simTime*.27+ph[j])*dt*.05; } const ox=Math.round(c.x/6)*6, oz=Math.round(c.z/6)*6; M.position.set(ox,0,oz); a.needsUpdate=true; }
 function separateActor(a){
-  for(const b of G.actors){ if(b===a||b.dead) continue; const dx=a.pos.x-b.pos.x, dz=a.pos.z-b.pos.z, d=Math.hypot(dx,dz); if(d>0&&d<.62){ const k=(.62-d)/d*.5; a.pos.x+=dx*k; a.pos.z+=dz*k; } }
+  for(const b of G.actors){ if(b===a||b.dead) continue; const dx=a.pos.x-b.pos.x, dz=a.pos.z-b.pos.z, d2=dx*dx+dz*dz; if(d2>=.3844)continue; const d=Math.sqrt(d2); if(d>0){ const k=(.62-d)/d*.5; a.pos.x+=dx*k; a.pos.z+=dz*k; } }
   const P=G.player.pos; const dx=a.pos.x-P.x, dz=a.pos.z-P.z, d=Math.hypot(dx,dz); if(d>0&&d<.66){ const k=(.66-d)/d; a.pos.x+=dx*k; a.pos.z+=dz*k; }
 }
 
@@ -314,6 +314,7 @@ class Enemy extends Actor{
       if(t){ const tp=t==='player'?P.pos:A.pos; this.lastKnown={x:tp.x,z:tp.z}; this.lostT=0; }
       else { this.lostT+=dt; if(this.lostT>6.5 && this.state==='COMBAT') this.toSearch(); }
       if(this.state==='COMBAT'){
+        relayContact(this);
         this.coverT-=dt; if(this.coverT<=0){ this.coverT=rnd(3,4.5); this.pickCover(); }
         if(this.nades) this.nadeThink();
         if(this.officer && !this.def.faction && !G.alarm && !G.radioDead && !this.radioTried && this.hasWeapon && dP>5){ this.state='RADIO'; this.radioTried=true; this.radioT=0; this.setPath(G.level.radio.x,G.level.radio.z); G.radioMsg('RÁDIO',G.level.radioRun,'warn'); }
@@ -360,7 +361,7 @@ class Enemy extends Actor{
     // em vez de refazer a busca de caminho a cada disparo (era o maior pico de custo da IA).
     const same=this.state==='INVESTIGATE'&&this.invPoint&&this.path&&simTime-(this._invT||-9)<.6&&Math.abs(this.invPoint.x-x)<1.5&&Math.abs(this.invPoint.z-z)<1.5;
     this.state='INVESTIGATE'; this.lookT=0; this.aimTarget=.7; if(same) return;
-    this.invPoint={x,z}; this._invT=simTime; this.setPath(x,z); }
+    this.sweptNoise=false; this.invPoint={x,z}; this._invT=simTime; this.setPath(x,z); }
   toSearch(){ this.state='SEARCH'; this.searchT=14; this.lookT=0; if(this.lastKnown) this.setPath(this.lastKnown.x,this.lastKnown.z); this.releaseCover(); this.aimTarget=.8; this.crouchTarget=0; }
   toReturn(){ this.state='RETURN'; this.setPath(this.post.x,this.post.z); this.aimTarget=0; this.crouchTarget=0; this.invPoint=null; }
   releaseCover(){ if(this.cover&&this.cover.occupant===this) this.cover.occupant=null; this.cover=null; this.atCover=false; }
@@ -372,7 +373,8 @@ class Enemy extends Actor{
       const dx=th.x-c.x, dz=th.z-c.z, d=Math.hypot(dx,dz); if(d<3.5||d>32) continue;
       if((dx*c.nx+dz*c.nz)/d<.55) continue;
       const dm=Math.hypot(c.x-this.pos.x,c.z-this.pos.z); if(dm>(this.limbW('leg')>.6?6.5:14)) continue; if(W.walk.length&&Math.abs(heightAt(c.x,c.z)-this.pos.y)>1.5) continue;
-      const sc=dm+Math.abs(d-11)*.3+(c===this.cover?-2:0); if(sc<bs){ bs=sc; best=c; }
+      const hurt=this.hp<42||this.suppression>.62;
+      const sc=dm+Math.abs(d-11)*.3+(c===this.cover?-2:0)-(hurt?Math.min(1.5,c.h)*2:0); if(sc<bs){ bs=sc; best=c; }
     }
     if(best===this.cover) return;
     this.releaseCover(); this.cover=best;
@@ -408,12 +410,12 @@ class Enemy extends Actor{
         break;
       case 'INVESTIGATE':
         this.crouchTarget=0;
-        if(this.followPath(1.9*this.speedMul(),dt)){ this.lookT+=dt; this.headYaw=Math.sin(this.lookT*1.4)*.9; if(this.lookT>4.5){ this.awareness*=.5; this.toReturn(); } }
+        if(this.followPath(1.9*this.speedMul(),dt)){ this.lookT+=dt; this.headYaw=Math.sin(this.lookT*1.4)*.9; if(this.lookT>1.6&&!this.sweptNoise&&this.awareness>.5){ this.sweptNoise=true; sweepContact(this,this.invPoint); } else if(this.lookT>4.5){ this.awareness*=.5; this.toReturn(); } }
         else this.headYaw*=.9;
         break;
       case 'SEARCH':
         this.searchT-=dt;
-        if(this.followPath(2.2*this.speedMul(),dt)){ this.lookT+=dt; this.headYaw=Math.sin(this.lookT*1.2)*1; if(this.lookT>4){ this.lookT=0; const n=W.nav.nodes[Math.floor(Math.random()*W.nav.nodes.length)]; if(Math.hypot(n.x-this.pos.x,n.z-this.pos.z)<16) this.setPath(n.x,n.z); } }
+        if(this.followPath(2.2*this.speedMul(),dt)){ this.lookT+=dt; this.headYaw=Math.sin(this.lookT*1.2)*1; if(this.lookT>4){ this.lookT=0; sweepContact(this,this.lastKnown); } }
         if(this.searchT<=0){ this.alertLevel=1; this.toReturn(); }
         break;
       case 'RETURN':
@@ -434,7 +436,10 @@ class Enemy extends Actor{
   combatStep(dt,run){
     const tp=this.lastKnown;
     if(this.staggerT<=0 && this.kneelT<=0){
-      if(this.cover){
+      if(this.flankUntil>simTime&&!this.cover&&this.suppression<.65&&this.limbW('leg')<.55){
+        this.exposed=true;this.crouchTarget=0;
+        if(this.followPath(run,dt,false)){this.flankUntil=0;this.coverT=0;}
+      }else if(this.cover){
         const arrived=this.followPath(run,dt,false);
         if(arrived){
           this.atCover=true; this.peekT-=dt;
@@ -559,6 +564,11 @@ class Enemy extends Actor{
       case 'foot_L': case 'foot_R': r['l'+side]+=-.3*sev; r['k'+side]+=.45*sev; this.movePenalty=Math.min(1,this.movePenalty+.4); stagger(.4); break;
     }
     this.woundLimb(reg,dmg,o);
+    if(this.hasWeapon&&this.state==='COMBAT'&&!this.def.melee&&!this.armored){
+      this.flankUntil=0;this.coverT=0;
+      this.suppression=Math.max(this.suppression,this.hp<42?.94:.58);
+      if(this.atCover){this.exposed=false;this.peekT=Math.max(this.peekT,this.limbW('arm')>.45?2.4:1.35);}
+    }
     return false;
   }
   layDown(){ if(!this.hasWeapon) return; this.hasWeapon=false; ensureMatrices(); const wp=this.h.weapon; removeShootables(this.h.weaponMeshes); scene.attach(wp); const f=V3(Math.sin(this.yaw),0,Math.cos(this.yaw)); wp.position.set(this.pos.x+f.x*.55,(this.pos.y||0)+.3,this.pos.z+f.z*.55); wp.rotation.set(0,this.yaw,0); this.droppedWeapon=addProp(wp,{vel:V3(0,0,0),ang:V3(0,0,0),radius:.06,kind:'weapon',snd:'cloth',owner:this}); this.releaseCover(); this.burstLeft=0; this.reloadT=0; }
@@ -628,9 +638,8 @@ class Ally extends Actor{
         if(this.repathT<=0){ const fx=-Math.sin(P.yaw), fz=-Math.cos(P.yaw); let gx=P.pos.x-fx*2.2, gz=P.pos.z-fz*2.2; if(!segClear2D(P.pos.x,P.pos.z,gx,gz,.35,true)){ gx=P.pos.x; gz=P.pos.z; } this.setPath(gx,gz); this.repathT=.6; }
         this.followPath(d>8?3.9:2.8,dt,!this.tgt);
       } else {
-        this.path=null; this.moveDir(0,0,0,dt);
-        const fx=-Math.sin(P.yaw), fz=-Math.cos(P.yaw); const vx=this.pos.x-P.pos.x, vz=this.pos.z-P.pos.z; const along=vx*fx+vz*fz, perp=vx*fz-vz*fx;
-        if(along>0 && Math.abs(perp)<1) this.moveDir(fz*Math.sign(perp||1),-fx*Math.sign(perp||1),2.2,dt);
+        this.path=null;
+        if(!clearAllyLane(this,P,dt))this.moveDir(0,0,0,dt);
       }
       if(this.stuck>2 && d>10){ this.recover(); }
       this.crouchTarget=this.tgt?.5:(P.crouch>.5?.8:0);

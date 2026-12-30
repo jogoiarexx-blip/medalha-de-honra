@@ -335,3 +335,33 @@ button{font:inherit;color:inherit}
   .is-touch .disg,.is-touch .tankchip{bottom:calc(245px + env(safe-area-inset-bottom,0px))}
   .is-touch .chip{top:calc(232px + env(safe-area-inset-top,0px))}
 }
+
+/* Instrumentos de campo */
+.hud .panel{padding:7px 10px 8px;filter:drop-shadow(0 1px 2px #0007)}
+.hud .health{background:linear-gradient(90deg,#0c1518b5,transparent);border-left:2px solid #b9b39388}
+.hud .ammo{background:linear-gradient(270deg,#0c1518b5,transparent);border-right:2px solid #b9b39388}
+.medIcon{display:inline-block;width:10px;height:10px;margin-right:7px;vertical-align:middle;background:linear-gradient(var(--ink),var(--ink)) center/100% 34% no-repeat,linear-gradient(var(--ink),var(--ink)) center/34% 100% no-repeat}
+.health .lbl,.ammo .res{color:#c3c6b7}
+.health .hbar{mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 2px),transparent 0 10%)}
+.health:not(.low) .hbar span{background:#b2c193}
+#wMode{color:#ffe1a4;font-weight:600;letter-spacing:.08em}
+.ammo .wstat:empty{display:none}
+.is-touch .hud .panel{padding:2px 5px 3px;filter:none}
+.is-touch .hud .ammo{right:calc(9px + env(safe-area-inset-right,0px))}
+.is-touch .hud .health{left:calc(9px + env(safe-area-inset-left,0px))}
+.is-touch .tbtns [data-t="jump"],.is-touch .tbtns [data-t="surrender"]{position:absolute;right:calc(100% + 7px);bottom:0}
+.is-touch .tbtns [data-t="surrender"]{top:0;bottom:auto;background:#313e27ec;border-color:#c7cf93}
+.is-touch .tbtns [data-t="reload"].low{border:2px solid #ffb85a;background:#5c391ddd}
+.is-touch .tbtns [data-t="jump"]{background:#233237cf}
+.is-touch .tsmall [data-t="pause"]{color:#f8d9a0}
+.is-touch .tbtns,.is-touch .tsmall{pointer-events:none}
+.is-touch #touch button{pointer-events:auto;touch-action:none;user-select:none}
+@media(orientation:portrait){
+  .is-touch .tbtns [data-t="jump"],.is-touch .tbtns [data-t="surrender"]{top:auto;right:0;bottom:calc(100% + 8px)}
+  .is-touch .tbtns [data-t="surrender"]{right:68px}
+  .is-touch .disg,.is-touch .tankchip{bottom:calc(316px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:600px) and (orientation:landscape){
+  .is-touch .tsmall button{width:39px;font-size:10px}
+  .is-touch .wname{font-size:10px}
+}
