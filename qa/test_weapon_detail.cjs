@@ -32,10 +32,20 @@ withGame(async({page,logs})=>{
       P.adsT=1;updateCamera(.016);updateViewmodel(.016);
       check(VM.root.visible===!w.scope,'visibilidade ao mirar');
       const aim=draw();
+      if(w.scope){
+        check(!$('#scope').hidden,'luneta ausente');
+        P.holster=true;updateViewmodel(.016);
+        check($('#scope').hidden,'luneta ao guardar a arma');
+        P.holster=false;
+      }
       P.adsT=0; updateCamera(.016); updateViewmodel(.016);
       s.cd=0; input.firePressed=true; updatePlayerWeapon(1/60); input.firePressed=false;
       updateViewmodel(.016);
       check(a.mag===w.mag-1,'consumo por tiro');
+      check(AudioSys.field.bank.has(w.rocket?'rocket':id),'efeito de disparo');
+      updateAmmo(P,w,a);
+      check($('#magNum').textContent===String(a.mag),'contador');
+      if(!a.mag)check($('#ammoPanel').classList.contains('empty'),'aviso de carregador vazio');
       check(VM.flash.visible===!w.silent,'clarão');
       if(VM.flash.visible){
         const tip=m.muzzle.position.clone().applyQuaternion(m.g.quaternion).add(m.g.position);
@@ -46,6 +56,10 @@ withGame(async({page,logs})=>{
       let moved=false;
       for(let i=0;i<Math.ceil(60*w.reload.end)+2;i++){
         updatePlayerWeapon(1/60); updateViewmodel(1/60);
+        if(i===Math.floor(30*w.reload.end)){
+          updateAmmo(P,w,a);
+          check($('#ammoPanel').classList.contains('working')&&Math.abs(parseFloat($('#magFill').style.transform.slice(7))-.5)<.025,'progresso');
+        }
         if(m.mag.position.distanceTo(m.magHome)>.05) moved=true;
       }
       check(moved&&s.state==='READY'&&m.mag.visible,'animação de recarga');

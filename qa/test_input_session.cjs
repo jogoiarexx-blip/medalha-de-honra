@@ -124,3 +124,20 @@ test('tarefa da missão respeita tempo simulado e executa uma vez; conclusão de
   f.run('missionAfter(100,()=>saves.push("indevido")); G.ending=true; tickMissionTasks(1);');
   assert.equal(f.ctx.saves.length,1);
 });
+test('FOGO permite arrastar, reduz a sensibilidade da luneta e interrompe corrida automática',()=>{
+  const f=fixture();
+  f.run("APP.state='PLAYING'; setupTouch(); WEAPONS.rifle={scope:true}; G.player.cur='rifle';");
+  f.pointer('#tMove','pointerdown');f.pointer('#tMove','pointermove',{clientY:-60});
+  f.run('pollKeyboard();pollTouch()');assert.ok(f.run('input.sprint'));
+  f.pointer('btn:fire','pointerdown',{pointerId:2});
+  f.pointer('btn:fire','pointermove',{pointerId:2,clientX:110});
+  f.run('pollKeyboard();pollTouch()');assert.ok(f.run('input.fire&&!input.sprint'));
+  const hip=f.run('G.player.yaw');assert.ok(hip<0);
+  f.run('G.player.adsT=1;settings.invertY=true');
+  f.pointer('btn:fire','pointermove',{pointerId:2,clientX:210,clientY:30});
+  assert.ok(Math.abs((f.run('G.player.yaw')-hip)/hip-.195)<1e-6);
+  assert.ok(f.run('G.player.pitch>0'));
+  f.pointer('btn:fire','lostpointercapture',{pointerId:2});
+  f.run('edgeReset();input.reloadPressed=true;pollKeyboard();pollTouch()');
+  assert.ok(f.run('!input.fire&&!input.sprint&&!touchState.trigger'));
+});

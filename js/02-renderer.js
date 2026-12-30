@@ -95,6 +95,15 @@ const POST={ok:false,
   }
 };
 function renderFrame(useVM,dt){
+  const visibility=!MENU3D.on&&G&&G.visibility;
+  try{
+    if(visibility) visibility.begin(dt);
+    drawFrame(useVM,dt);
+  }finally{
+    if(visibility) visibility.end();
+  }
+}
+function drawFrame(useVM,dt){
   if(!MENU3D.on&&G&&G.updateForest) G.updateForest();
   renderer.info.reset();
   if(POST.ok&&settings.quality!=='baixo'){

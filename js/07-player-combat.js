@@ -109,7 +109,7 @@ function playerFire(){
   const [push,rise]=VM_RESPONSE[P.cur], brace=1-.34*P.adsT;
   VM.kick=Math.min(.07,VM.kick+push*brace); VM.kickRot=Math.min(.18,VM.kickRot+rise*brace); VM.flashT=.05; ejectCasing(w); VM.inspectT=0;
   G.flashLightT=.05;
-  AudioSys.play(w.silent?'silenced':(w.id==='smg'||w.id==='mg')?'smg':'pistol',null);
+  AudioSys.play(w.id,null);
   emitNoise(P.pos,w.noise,w.silent?'muffled':'gunshot',null);
   if(w.silent){ VM.flashT=0; G.flashLightT=0; }
   { const m=VM.models[P.cur]; if(m){ VM.root.updateMatrixWorld(true); const mp=m.muzzle.getWorldPosition(V3()); FX.puff(mp,w.silent?1:2,0x9a9a9a,.14,.9,V3(0,.25,0),.32);
@@ -128,7 +128,7 @@ function updatePlayerWeapon(dt){
   // arma encostada na parede: baixa a arma e bloqueia o disparo
   const eye=camera.position, f=V3(0,0,-1).applyQuaternion(camera.quaternion);
   const hit=segFirst(eye.x,eye.y,eye.z,eye.x+f.x*.6,eye.y+f.y*.6,eye.z+f.z*.6); s.wallBlock=!!hit;
-  if(P.holster&&!G.camMode){ P.adsT=0; if(input.selectPressed||input.swapPressed||(input.firePressed&&!disguiseOn())) drawWeapon(input.selectPressed); else if(input.firePressed&&simTime-(G.holsterHintT||-99)>4){ G.holsterHintT=simTime; showHint('Arma guardada — aperte H (ou ARMA) para sacar. Sob disfarce, sacar chama atenção.'); } return; }
+  if(P.holster&&!G.camMode){ P.adsT=0; if(input.selectPressed||input.swapPressed||(input.firePressed&&!disguiseOn())) drawWeapon(input.selectPressed); else if(input.firePressed&&simTime-(G.holsterHintT||-99)>4){ G.holsterHintT=simTime; showHint('Arma guardada — pressione H ou toque em SACAR. Sob disfarce, sacar chama atenção.'); } return; }
   if(G.camMode){ P.adsT=Math.max(0,P.adsT-dt*8); if((input.fire||input.firePressed)&&!s.camLatch){ s.camLatch=true; takePhoto(); } if(!input.fire) s.camLatch=false; return; }
   const fire=input.fire||input.firePressed;
   switch(s.state){
@@ -136,7 +136,7 @@ function updatePlayerWeapon(dt){
       if(fire && s.cd<=0 && !(!w.auto && s.semiLatch)){
         s.semiLatch=true;
         if(a.mag>0 && !s.wallBlock && !P.sprinting){ playerFire(); s.cd=60/w.rpm; }
-        else if(a.mag<=0){ AudioSys.play('dry'); s.cd=.3; if(a.reserve>0) startReload(); else G.hud.ammoT=4; }
+        else if(a.mag<=0){ AudioSys.play('dry',null,1,w.id); s.cd=.3; if(a.reserve>0) startReload(); else G.hud.ammoT=4; }
       }
       if(!fire) s.semiLatch=false;
       if(input.reloadPressed && a.mag<w.mag && a.reserve>0) startReload();
@@ -145,9 +145,9 @@ function updatePlayerWeapon(dt){
       break;
     case 'RELOAD':
       s.t+=dt;
-      if(!s.ev.out && s.t>=w.reload.out){ s.ev.out=true; AudioSys.play('magout'); }
-      if(!s.ev.in && s.t>=w.reload.in){ s.ev.in=true; const take=Math.min(w.mag-a.mag,a.reserve); a.mag+=take; a.reserve-=take; AudioSys.play('magin'); }
-      if(!s.ev.ch && s.t>=w.reload.end-.2){ s.ev.ch=true; AudioSys.play('chamber'); }
+      if(!s.ev.out && s.t>=w.reload.out){ s.ev.out=true; AudioSys.play('magout',null,1,w.id); }
+      if(!s.ev.in && s.t>=w.reload.in){ s.ev.in=true; const take=Math.min(w.mag-a.mag,a.reserve); a.mag+=take; a.reserve-=take; AudioSys.play('magin',null,1,w.id); }
+      if(!s.ev.ch && s.t>=w.reload.end-.2){ s.ev.ch=true; AudioSys.play('chamber',null,1,w.id); }
       if(s.t>=w.reload.end) s.state='READY';
       if(P.sprinting && !s.ev.in){ s.state='READY'; }
       if(input.swapPressed && !s.ev.in && P.weapons.length>1){ s.state='READY'; const i=P.weapons.indexOf(P.cur); switchWeapon(P.weapons[(i+1)%P.weapons.length]); }

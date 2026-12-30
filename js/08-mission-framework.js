@@ -93,6 +93,8 @@ function newMission(levelId,diff,save){
   rebuildRadioUI(); refreshObjectiveUI(true);
   matricesFresh=false;
   if(typeof mzWarmLevel==='function') mzWarmLevel(L);
+  G.visibility=createVisibility();
+  G.visibilityStats=G.visibility.stats;
   RES.sweep(oldRes);
 }
 function buildCovers(){

@@ -11,7 +11,7 @@ function mats06(){
   return {adobe:L({map:TEX.ochre5,color:0xe6c8a0}), adobeD:L({map:TEX.ochre5,color:0xb89870}), lime:L({map:TEX.lime5}), sand:L({map:TEX.dust5,color:0xe2c49a}), road:L({map:TEX.dust5,color:0xa89070}),
     tiles:L({map:TEX.terra5}), rock:L({map:TEX.rock6},{bumpScale:.08}), wood:L({map:TEX.wood,color:0x7a5534}), canvas:L({map:TEX.canvas||null,color:0xb8a682}), drum:L({color:0x6a3a24},{specular:0x332211,shininess:30}), drumG:L({color:0x4a5238},{specular:0x222222,shininess:30}),
     tank:L({color:0xa8aaa4},{specular:0x666666,shininess:50}), board:L({color:0x1e2a22}), cot:L({color:0x6a6450}), net:new T.MeshLambertMaterial({color:0x6a6a48,side:T.DoubleSide,transparent:true,opacity:.75}), red:new T.MeshBasicMaterial({color:0xff3a20}), barrier:L({color:0xe8e0d0}),
-    door:L({map:TEX.door5,bump:false}), leaf:L({color:0x4a6a2e}), trunk:L({color:0x7a6248}), shrub:L({color:0x6a6a3e}), dune:L({map:TEX.dust5,color:0xd8b888},{bumpScale:.02})};
+    door:L({map:TEX.door5},{bump:false}), leaf:L({color:0x4a6a2e}), trunk:L({color:0x7a6248}), shrub:L({color:0x6a6a3e}), dune:L({map:TEX.dust5,color:0xd8b888},{bumpScale:.02})};
 }
 let M6=null;
 function wallOpen(axis,c0,c1,a0,a1,h,openings,mat,o={}){

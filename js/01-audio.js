@@ -93,25 +93,25 @@ const AudioSys={
     catch(e){ this.master.connect(c.destination); if(typeof DIAG!=='undefined') DIAG.report('AUDIO_LIMITER','limitador indisponível; áudio segue sem ele',e); }
     this.sfx=c.createGain(); this.sfx.connect(this.master);
     this.mus=c.createGain(); this.mus.connect(this.master);
-    this.combatBus=c.createGain(); this.combatBus.gain.value=0; this.combatBus.connect(this.mus);
     const len=c.sampleRate; const b=c.createBuffer(1,len,c.sampleRate); const d=b.getChannelData(0); for(let i=0;i<len;i++) d[i]=Math.random()*2-1; this.noiseBuf=b;
     this.verbIn=c.createGain(); this.verbIn.gain.value=.18; const cv=c.createConvolver(); cv.buffer=this.makeIR(1.5,3); this.sfx.connect(this.verbIn); this.verbIn.connect(cv); cv.connect(this.master); this.conv=cv;
-    this.applyVolume(); this.startMusic(); this.beatT=0; this.combat=0;
+    this.field=createFieldSound(c);
+    this.applyVolume(); this.startMusic(); this.combat=0;
   },
   makeIR(dur,decay){ const c=this.ctx, n=Math.floor(c.sampleRate*dur), b=c.createBuffer(2,n,c.sampleRate); for(let ch=0;ch<2;ch++){ const d=b.getChannelData(ch); for(let i=0;i<n;i++){ const t=i/n; d[i]=(Math.random()*2-1)*Math.pow(1-t,decay)*(i<c.sampleRate*.012?.35:1); } } return b; },
   setRoom(kind){ if(!this.ctx) return; const R={indoor:[.42,1.9,2.6],crypt:[.55,2.6,2.2],street:[.2,1.3,3],open:[.08,.8,4]}[kind]||[.2,1.3,3]; this.verbIn.gain.setTargetAtTime(R[0],this.ctx.currentTime,.3); if(this.roomK!==kind){ this.roomK=kind; this.conv.buffer=this.makeIR(R[1],R[2]); } },
   applyVolume(){ if(!this.ctx) return; this.sfx.gain.value=settings.volume; this.mus.gain.value=settings.music*.55; },
   spatial(pos){
     if(!pos) return {g:1,pan:0,occ:false};
-    const cp=camera.position; const dx=pos.x-cp.x, dz=pos.z-cp.z; const d=Math.hypot(dx,dz,(pos.y||1.4)-cp.y);
+    const cp=camera.position; const dx=pos.x-cp.x, dz=pos.z-cp.z; const d=Math.hypot(dx,dz,(pos.y??1.4)-cp.y);
     const yaw=G?G.player.yaw:0; const rel=angDiff(-yaw,Math.atan2(dx,-dz));
     let g=1/(1+d*.1), occ=false;
-    if(d>2.5 && W.solids.length && segFirst(cp.x,cp.y,cp.z,pos.x,(pos.y||1.4),pos.z)){ occ=true; g*=.42; }
-    return {g,pan:Math.sin(rel)*.85,occ};
+    if(d>2.5 && W.solids.length && segFirst(cp.x,cp.y,cp.z,pos.x,(pos.y??1.4),pos.z)){ occ=true; g*=.42; }
+    return {g,pan:Math.sin(rel)*.85,occ,distance:d};
   },
   route(node,o){
     const c=this.ctx; let n=node;
-    if(o.occ){ const lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=650; n.connect(lp); n=lp; }
+    if(o.occ||o.distance>8){ const lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=o.occ?650:Math.max(1600,12000/(1+(o.distance-8)*.095)); n.connect(lp); n=lp; }
     if(o.pan && c.createStereoPanner){ const p=c.createStereoPanner(); p.pan.value=clamp(o.pan,-1,1); n.connect(p); n=p; }
     n.connect(o.bus||this.sfx);
   },
@@ -130,18 +130,12 @@ const AudioSys={
     let n=g; if(o.lp){ const f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=o.lp; g.connect(f); n=f; }
     s.connect(g); this.route(n,o); s.start(t); s.stop(t+o.dur+.05);
   },
-  play(name,pos,k=1){
-    if(!this.ctx) return;
-    const s=this.spatial(pos); const g=s.g*k; const o={pan:s.pan,occ:s.occ};
+  play(name,pos,k=1,weapon){
+    if(!this.ctx||!this.sfx.gain.value) return;
+    const s=this.spatial(pos); const g=s.g*k; const o={pan:s.pan,occ:s.occ,distance:s.distance};
+    if(this.field.play(this,name,o,g,weapon)) return;
     const N=(x)=>this.noise(Object.assign({},o,x)), Tn=(x)=>this.tone(Object.assign({},o,x));
     switch(name){
-      case 'pistol': N({type:'highpass',freq:4200,gain:.5*g,dur:.025}); N({freq:1500,q:.6,gain:.9*g,dur:.16}); Tn({freq:110,to:40,gain:.75*g,dur:.18}); Tn({freq:55,to:35,gain:.4*g,dur:.25}); N({type:'lowpass',freq:700,gain:.25*g,dur:.8,delay:.03}); Tn({freq:2400,wave:'square',gain:.03*g,dur:.02,delay:.06}); break;
-      case 'smg': N({type:'highpass',freq:4500,gain:.4*g,dur:.02}); N({freq:2000,q:.7,gain:.75*g,dur:.09}); Tn({freq:130,to:55,gain:.55*g,dur:.11}); Tn({freq:62,to:40,gain:.3*g,dur:.14}); N({type:'lowpass',freq:600,gain:.17*g,dur:.5,delay:.02}); break;
-      case 'eshot': N({type:'highpass',freq:3800,gain:.35*g,dur:.03}); N({freq:1100,q:.6,gain:.75*g,dur:.18}); Tn({freq:95,to:38,gain:.5*g,dur:.2}); N({type:'lowpass',freq:500,gain:.22*g,dur:1.1,delay:.05}); N({type:'lowpass',freq:300,gain:.1*g,dur:1.4,delay:.25}); break;
-      case 'dry': Tn({freq:1800,wave:'square',gain:.12*g,dur:.03}); break;
-      case 'magout': Tn({freq:900,wave:'square',gain:.1*g,dur:.04}); N({freq:3000,gain:.12*g,dur:.05,delay:.02}); break;
-      case 'magin': Tn({freq:600,wave:'square',gain:.14*g,dur:.05}); N({freq:2400,gain:.16*g,dur:.05}); break;
-      case 'chamber': Tn({freq:1300,wave:'square',gain:.12*g,dur:.03}); Tn({freq:700,wave:'square',gain:.12*g,dur:.04,delay:.07}); break;
       case 'helmet': Tn({freq:2050,gain:.5*g,dur:.32}); Tn({freq:3170,gain:.28*g,dur:.22}); N({type:'highpass',freq:4000,gain:.3*g,dur:.05}); break;
       case 'helmetDrop': Tn({freq:1400+Math.random()*500,gain:.22*g,dur:.14}); Tn({freq:2600,gain:.08*g,dur:.08}); break;
       case 'cloth': N({type:'lowpass',freq:900,gain:.25*g,dur:.06}); break;
@@ -150,16 +144,6 @@ const AudioSys={
       case 'wood': N({freq:900,q:1.2,gain:.4*g,dur:.08}); break;
       case 'metal': Tn({freq:2600+Math.random()*600,gain:.18*g,dur:.12}); N({freq:4000,gain:.2*g,dur:.04}); break;
       case 'glass': N({type:'highpass',freq:3200,gain:.5*g,dur:.35}); Tn({freq:4200,gain:.08*g,dur:.2,delay:.05}); Tn({freq:5100,gain:.06*g,dur:.15,delay:.12}); break;
-      case 'step': { const sf=this.surf||'stone';
-        if(sf==='wood'){ N({type:'lowpass',freq:380,gain:.15*g,dur:.07}); Tn({freq:150+Math.random()*30,to:90,gain:.09*g,dur:.06}); }
-        else if(sf==='metal'){ N({type:'lowpass',freq:500,gain:.11*g,dur:.05}); Tn({freq:700+Math.random()*200,gain:.05*g,dur:.09}); Tn({freq:1500,gain:.025*g,dur:.06,delay:.01}); }
-        else if(sf==='snow'){ N({type:'bandpass',freq:1300+Math.random()*400,q:.5,gain:.16*g,dur:.13,att:.02}); N({type:'lowpass',freq:300,gain:.08*g,dur:.08}); }
-        else if(sf==='sand'){ N({type:'bandpass',freq:2200+Math.random()*600,q:.6,gain:.1*g,dur:.1,att:.015}); }
-        else if(sf==='grass'){ N({type:'highpass',freq:2600,gain:.07*g,dur:.08,att:.01}); N({type:'lowpass',freq:420,gain:.08*g,dur:.06}); }
-        else if(sf==='cloth'||sf==='sandbag'){ N({type:'lowpass',freq:600,gain:.12*g,dur:.08}); }
-        else { N({type:'lowpass',freq:480,gain:.13*g,dur:.06}); N({freq:2400+Math.random()*500,q:1.2,gain:.025*g,dur:.025}); } } break;
-      case 'silenced': N({type:'lowpass',freq:1100,gain:.4*g,dur:.07}); Tn({freq:220,to:100,gain:.16*g,dur:.07}); Tn({freq:1600,wave:'square',gain:.05*g,dur:.02,delay:.03}); break;
-      case 'casing': Tn({freq:3800+Math.random()*900,gain:.05*g,dur:.06}); Tn({freq:5200,gain:.03*g,dur:.04,delay:.02}); break;
       case 'thud': N({type:'lowpass',freq:300,gain:.42*g,dur:.15}); Tn({freq:90,to:50,gain:.25*g,dur:.15}); break;
       case 'shutter': Tn({freq:2600,wave:'square',gain:.08,dur:.015}); N({freq:3500,q:2,gain:.14,dur:.04,delay:.01}); Tn({freq:1800,wave:'square',gain:.06,dur:.015,delay:.07}); break;
       case 'dirtHit': N({type:'lowpass',freq:900,gain:.3*g,dur:.07}); break;
@@ -178,11 +162,8 @@ const AudioSys={
       case 'hurt': N({type:'lowpass',freq:300,gain:.5,dur:.12}); Tn({freq:240,to:170,wave:'triangle',gain:.18,dur:.15}); break;
       case 'radio': N({freq:2400,q:3,gain:.08,dur:.12}); break;
       case 'alarm': for(let i=0;i<8;i++){ Tn({freq:i%2?640:820,wave:'square',lp:1800,gain:.12*g,dur:.7,delay:i*.75,att:.05}); } break;
-      case 'explosion': N({type:'lowpass',freq:220,gain:1.1*g,dur:1.8,att:.005}); Tn({freq:70,to:28,gain:.9*g,dur:.9}); N({type:'highpass',freq:1800,gain:.45*g,dur:.18}); N({type:'lowpass',freq:600,gain:.3*g,dur:2.6,delay:.12}); break;
-      case 'tankfire': N({type:'lowpass',freq:300,gain:1.25*g,dur:1.7}); Tn({freq:60,to:24,gain:1*g,dur:.9}); N({freq:1400,q:.6,gain:.75*g,dur:.25}); N({type:'lowpass',freq:500,gain:.35*g,dur:3,delay:.15}); break;
       case 'engine': N({type:'lowpass',freq:140,gain:.42*g,dur:.38,att:.05}); Tn({freq:38+Math.random()*6,wave:'sawtooth',lp:180,gain:.13*g,dur:.36,att:.04}); break;
       case 'tracks': N({freq:900,q:3,gain:.06*g,dur:.05}); Tn({freq:420,wave:'square',lp:900,gain:.03*g,dur:.04,delay:.06}); break;
-      case 'rocket': N({freq:900,freqTo:250,q:.7,gain:.85*g,dur:.9}); N({type:'lowpass',freq:400,gain:.6*g,dur:.6}); break;
       case 'clank': Tn({freq:1700+Math.random()*500,gain:.25*g,dur:.18}); N({type:'highpass',freq:3500,gain:.25*g,dur:.06}); break;
       case 'nadeBounce': Tn({freq:900+Math.random()*300,gain:.16*g,dur:.08}); N({freq:1800,q:2,gain:.12*g,dur:.04}); break;
       case 'pin': Tn({freq:2600,wave:'square',gain:.06,dur:.02}); Tn({freq:3400,gain:.05,dur:.05,delay:.05}); break;
@@ -203,18 +184,44 @@ const AudioSys={
     }
   },
   ambient(kind){
-    if(!this.ctx) return; if(this.amb){ for(const n of this.amb){ try{ n.stop(); }catch(e){} } this.amb=null; } if(!kind) return;
+    if(!this.ctx) return;
+    if(this.amb){
+      const now=this.ctx.currentTime, volume=this.ambOut.gain;
+      const current=volume.value;
+      volume.cancelScheduledValues(now);volume.setValueAtTime(current,now);
+      volume.linearRampToValueAtTime(0,now+.35);
+      for(const n of this.amb) n.stop(now+.36);
+      this.amb=this.ambOut=null;
+    }
+    if(!kind) return;
     const c=this.ctx, nodes=[], out=c.createGain(); out.gain.setValueAtTime(0,c.currentTime); out.gain.linearRampToValueAtTime(1,c.currentTime+2.5); out.connect(this.sfx);
     const noise=(type,f,q,gain)=>{ const s=c.createBufferSource(); s.buffer=this.noiseBuf; s.loop=true; s.playbackRate.value=.97+Math.random()*.06; const fl=c.createBiquadFilter(); fl.type=type; fl.frequency.value=f; fl.Q.value=q; const gg=c.createGain(); gg.gain.value=gain; s.connect(fl); fl.connect(gg); gg.connect(out); s.start(); nodes.push(s); return gg; };
     if(kind==='crypt'){ noise('lowpass',110,.7,.035); noise('bandpass',1400,.3,.004); }
     if(kind==='rain'){ noise('highpass',2000,.4,.045); noise('bandpass',700,.6,.025); }
     if(kind==='wind'){ const gg=noise('bandpass',360,.9,.05); const l=c.createOscillator(); l.frequency.value=.07; const lg=c.createGain(); lg.gain.value=.035; l.connect(lg); lg.connect(gg.gain); l.start(); nodes.push(l); }
     if(kind==='medina'){ noise('bandpass',520,.5,.022); noise('highpass',3800,.4,.005); noise('lowpass',160,.7,.02); }
-    if(kind==='night'){ noise('lowpass',650,.5,.018); const o=c.createOscillator(); o.frequency.value=4300; const og=c.createGain(); og.gain.value=0; const lfo=c.createOscillator(); lfo.type='square'; lfo.frequency.value=21; const lg=c.createGain(); lg.gain.value=.005; const sl=c.createOscillator(); sl.frequency.value=.4; const sg=c.createGain(); sg.gain.value=.005; lfo.connect(lg); lg.connect(og.gain); sl.connect(sg); sg.connect(og.gain); o.connect(og); og.connect(out); o.start(); lfo.start(); sl.start(); nodes.push(o,lfo,sl); }
+    if(kind==='night'){ noise('lowpass',650,.5,.018); const o=c.createOscillator(); o.frequency.value=4300; const og=c.createGain(); og.gain.value=0; const lfo=c.createOscillator(); lfo.type='sine'; lfo.frequency.value=18; const lg=c.createGain(); lg.gain.value=.0016; const sl=c.createOscillator(); sl.frequency.value=.4; const sg=c.createGain(); sg.gain.value=.001; lfo.connect(lg); lg.connect(og.gain); sl.connect(sg); sg.connect(og.gain); o.connect(og); og.connect(out); o.start(); lfo.start(); sl.start(); nodes.push(o,lfo,sl); }
     if(kind==='dawn'){ noise('bandpass',340,.9,.035); noise('highpass',2800,.5,.006); noise('lowpass',120,.7,.03); }
     if(kind==='forest'){ noise('lowpass',180,.5,.03); noise('highpass',4600,.4,.006); noise('bandpass',700,.6,.008); }
     if(kind==='harbor'){ noise('lowpass',360,.6,.05); noise('bandpass',1100,.5,.01); noise('highpass',4200,.3,.003); }
     if(kind==='desert'){ noise('bandpass',260,.6,.042); noise('lowpass',90,.7,.03); noise('highpass',5200,.3,.004); }
+    // Maré, folhagem e rajadas de ar em ritmos independentes.
+    const accents={rain:[1900,.017,.13],night:[680,.009,.06],harbor:[830,.046,.16],forest:[1900,.015,.085],desert:[610,.032,.06],
+      wind:[1280,.023,.12],medina:[820,.015,.08],dawn:[1360,.013,.09],crypt:[230,.019,.053]};
+    if(accents[kind]){
+      const [freq,vol,hz]=accents[kind];
+      for(const side of [-1,1]){
+        const layer=noise('bandpass',freq*(1+.21*side),.83,vol*.53);
+        if(c.createStereoPanner){
+          const p=c.createStereoPanner();p.pan.value=side*.63;
+          layer.disconnect();layer.connect(p);p.connect(out);
+        }
+        const mod=c.createOscillator(),depth=c.createGain();
+        mod.frequency.value=hz*(1+.16*side);depth.gain.value=vol*.47;
+        mod.connect(depth);depth.connect(layer.gain);mod.start();nodes.push(mod);
+      }
+    }
+    this.ambOut=out;
     this.amb=nodes;
   },
   startMusic(){ MUS.init(); },
@@ -223,16 +230,5 @@ const AudioSys={
     this.combat=lerp(this.combat,combatTarget,1-Math.exp(-dt*(combatTarget>this.combat?3:.6)));
     { const id=G&&G.level?G.level.id:''; const reg=['05','06','07','08'].includes(id)?'desert':['09','10','11','15','16','17'].includes(id)?'crete':['12','13','14','18','19','20'].includes(id)?'alps':'paris';
       const st=APP.state==='MENU'?'menu':(G&&G.ending)?'explore':combatTarget>0?'combat':tension?'tension':'explore'; MUS.set(st,APP.state==='MENU'?'paris':reg); MUS.update(dt); }
-    this.combatBus.gain.value=0;
-    this.beatT-=dt;
-    if(this.beatT<=0){
-      this.beatT=.62;
-      if(this.combat>.04){
-        this.beat=(this.beat||0)+1;
-        this.tone({freq:72,to:44,gain:.5,dur:.28,bus:this.combatBus});
-        if(this.beat%2===0) this.noise({type:'highpass',freq:5000,gain:.12,dur:.05,bus:this.combatBus});
-        if(this.beat%4===3) this.tone({freq:146.8,wave:'sawtooth',lp:600,gain:.12,dur:.5,bus:this.combatBus});
-      }
-    }
   }
 };

@@ -28,7 +28,7 @@ function resetGameplayInput(){
     if(pointer&&zone.hasPointerCapture(pointer.id)) zone.releasePointerCapture(pointer.id);
     touchState[key]=null;
   }
-  touchState.fire=false; touchState.use=false;
+  touchState.trigger=null; touchState.fire=false; touchState.use=false;
   $('#tStick').style.display='none'; $('#tStick').firstElementChild.style.transform='';
   document.querySelectorAll('#touch button').forEach(btn=>{ if(btn.dataset.t==='ads') btn.classList.remove('on'); });
 }
@@ -87,10 +87,15 @@ canvas.addEventListener('mousedown',e=>{
 addEventListener('mouseup',e=>{ if(e.button===0) input.fire=false; if(e.button===2&&!settings.adsToggle) input.ads=false; });
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{ if(playing()&&Math.abs(e.deltaY)>4) input.swapPressed=true; },{passive:true});
+function aimGain(ads=.65){
+  const p=G.player,t=clamp(p.adsT||0,0,1);
+  const target=WEAPONS[p.cur]?.scope ? .195 : ads;
+  return 1+(target-1)*t*t*(3-2*t);
+}
 addEventListener('mousemove',e=>{
   if(!playing()) return;
   if(!APP.locked && !APP.noLock) return;
-  const s=.0022*settings.sens*(G.player.adsT>.5?.65:1)*(G.player.adsT>.5&&WEAPONS[G.player.cur].scope?.3:1);
+  const s=.0022*settings.sens*aimGain();
   if(e.movementX||e.movementY) setInputDevice('keyboard');
   G.player.yaw-=e.movementX*s; G.player.pitch+=(settings.invertY?1:-1)*e.movementY*s; G.player.pitch=clamp(G.player.pitch,-1.45,1.45);
 });
@@ -134,7 +139,7 @@ function pollGamepad(dt){
   }
   if(playing()&&Math.abs(lx)+Math.abs(ly)>0){ input.mx=clamp(input.mx+lx,-1,1); input.mz=clamp(input.mz-ly,-1,1); }
   if(playing()){
-    const s=2.7*settings.sens*(G.player.adsT>.5?.55:1)*dt;
+    const s=2.7*settings.sens*aimGain(.55)*dt;
     G.player.yaw-=rx*Math.abs(rx)*s; G.player.pitch+=(settings.invertY?1:-1)*ry*Math.abs(ry)*s; G.player.pitch=clamp(G.player.pitch,-1.45,1.45);
     if(press(7)) input.firePressed=true; if(b(7)) input.fire=true; else if(prev[7]&&!b(7)) input.fire=false;
     if(b(6)) input.ads=true; else if(prev[6]&&!b(6)&&!settings.adsToggle) input.ads=false;
@@ -146,7 +151,7 @@ function pollGamepad(dt){
   APP.padPrev=p.buttons.map((x,i)=>b(i));
 }
 /* toque */
-const touchState={move:null,look:null,fire:false,use:false};
+const touchState={move:null,look:null,trigger:null,fire:false,use:false};
 function setupTouch(){
   APP.touch=true; setInputDevice('touch'); APP.noLock=true; document.body.classList.add('is-touch');
   const stick=$('#tStick'), mz=$('#tMove'), lz=$('#tLook');
@@ -155,7 +160,14 @@ function setupTouch(){
   const endMove=e=>{ if(touchState.move&&touchState.move.id===e.pointerId){ touchState.move=null; stick.style.display='none'; stick.firstElementChild.style.transform=''; } };
   mz.addEventListener('pointerup',endMove); mz.addEventListener('pointercancel',endMove);
   lz.addEventListener('pointerdown',e=>{ if(!playing()||touchState.look) return; setInputDevice('touch'); touchState.look={id:e.pointerId,x:e.clientX,y:e.clientY}; lz.setPointerCapture(e.pointerId); });
-  lz.addEventListener('pointermove',e=>{ const l=touchState.look; if(!playing()||!l||l.id!==e.pointerId) return; const s=.0045*settings.sens*(G.player.adsT>.5?.65:1); G.player.yaw-=(e.clientX-l.x)*s; G.player.pitch=clamp(G.player.pitch-(e.clientY-l.y)*s,-1.45,1.45); l.x=e.clientX; l.y=e.clientY; });
+  function dragAim(e,l){
+    if(!playing()||!l||l.id!==e.pointerId) return;
+    const s=.0045*settings.sens*aimGain();
+    G.player.yaw-=(e.clientX-l.x)*s;
+    G.player.pitch=clamp(G.player.pitch+(settings.invertY?1:-1)*(e.clientY-l.y)*s,-1.45,1.45);
+    l.x=e.clientX;l.y=e.clientY;
+  }
+  lz.addEventListener('pointermove',e=>dragAim(e,touchState.look));
   const endLook=e=>{ if(touchState.look&&touchState.look.id===e.pointerId) touchState.look=null; };
   lz.addEventListener('pointerup',endLook); lz.addEventListener('pointercancel',endLook);
   document.querySelectorAll('#touch button').forEach(btn=>{
@@ -163,7 +175,12 @@ function setupTouch(){
     btn.addEventListener('pointerdown',e=>{ e.preventDefault(); setInputDevice('touch');
       if(UI.isOpen('doc')&&t==='use'){ closeDoc(); return; }
       if(!playing()) return;
-      if(t==='fire'){ touchState.fire=true; input.firePressed=true; } else if(t==='use') touchState.use=true;
+      if(t==='fire'){
+        if(touchState.trigger) return;
+        touchState.trigger={id:e.pointerId,x:e.clientX,y:e.clientY};
+        touchState.fire=true;input.firePressed=true;
+        btn.setPointerCapture(e.pointerId);
+      } else if(t==='use') touchState.use=true;
       else if(t==='ads'){ input.adsToggled=!input.adsToggled; btn.classList.toggle('on',input.adsToggled); }
       else if(t==='reload') input.reloadPressed=true; else if(t==='swap') input.swapPressed=true;
       else if(t==='crouch'){ stanceCycle(); btn.classList.toggle('on',G.player.crouchOn||G.player.proneOn); }
@@ -171,12 +188,22 @@ function setupTouch(){
       else if(t==='ally') toggleAlly(); else if(t==='journal') toggleJournal(); else if(t==='pause') openPause();
       if(UI.isOpen('doc')&&t==='use') closeDoc();
     });
-    const up=()=>{ if(t==='fire') touchState.fire=false; if(t==='use') touchState.use=false; };
+    if(t==='fire') btn.addEventListener('pointermove',e=>dragAim(e,touchState.trigger));
+    const up=e=>{
+      if(t==='fire'&&touchState.trigger?.id===e.pointerId){
+        if(e.type==='pointerleave'&&btn.hasPointerCapture(e.pointerId)) return;
+        touchState.fire=false;touchState.trigger=null;
+        if(e.type==='pointercancel') input.firePressed=false;
+      }
+      if(t==='use') touchState.use=false;
+    };
+    btn.addEventListener('lostpointercapture',up);
     btn.addEventListener('pointerup',up); btn.addEventListener('pointercancel',up); btn.addEventListener('pointerleave',up);
   });
 }
 function pollTouch(){
-  if(!APP.touch||APP.device!=='touch'||!playing()) return; const m=touchState.move; if(m&&m.ax!==undefined){ input.mx=clamp(input.mx+m.ax,-1,1); input.mz=clamp(input.mz-m.ay,-1,1); input.sprint=input.sprint||Math.hypot(m.ax,m.ay)>.95&&m.ay<-.8; }
+  if(!APP.touch||APP.device!=='touch'||!playing()) return; const m=touchState.move; if(m&&m.ax!==undefined){ input.mx=clamp(input.mx+m.ax,-1,1); input.mz=clamp(input.mz-m.ay,-1,1); input.sprint=input.sprint||Math.hypot(m.ax,m.ay)>.95&&m.ay<-.8
+    &&!touchState.fire&&!input.firePressed&&!input.adsToggled&&!input.reloadPressed&&G.player.wpn?.state!=='RELOAD'; }
   input.fire=touchState.fire; if(touchState.use) input.use=true; input.ads=input.adsToggled;
 }
 
@@ -292,6 +319,29 @@ function drawCompass(){
   for(const m of G.dmgMarks){ let rel=angDiff(heading,m.b); rel=clamp(rel,-span,span); const x=Wc/2+rel*k; c.fillStyle=`rgba(207,74,49,${Math.min(1,m.t)})`; c.fillRect(x-10,10,20,4); c.fillRect(x-10,32,20,4); }
   c.fillStyle='#e6dfcc'; c.fillRect(Wc/2-1,8,2,4);
 }
+function updateAmmo(P,w,a){
+  const panel=$('#ammoPanel'),state=P.wpn.state;
+  const reload=state==='RELOAD',busy=reload||state==='SWITCH';
+  const low=a.mag<=w.mag*.25,empty=a.mag<=0;
+  const hint=APP.device==='touch'?'REC.':APP.device==='gamepad'?'X / □':'R';
+  const status=reload?'Recarregando':busy?'Trocando':empty&&!a.reserve?'Sem munição':
+    empty?'Recarregue ('+hint+')':P.wpn.wallBlock?'Arma obstruída':'';
+  const fill=clamp(busy?P.wpn.t/(reload?w.reload.end:.56):a.mag/w.mag,0,1);
+  function write(id,value){
+    const el=$(id);
+    if(el.textContent!==String(value)) el.textContent=value;
+  }
+  write('#magNum',a.mag);write('#resNum',a.reserve);
+  write('#wName',w.name);write('#wMode',w.mode);write('#wStat',status);
+  if(APP.touch&&G.disguise) write('[data-t="holster"]',P.holster?'SACAR':'GUARD.');
+  panel.classList.toggle('working',busy);
+  panel.classList.toggle('low',low&&!busy);
+  panel.classList.toggle('empty',empty&&!busy);
+  const track=$('#magTrack'), ticks=String(Math.min(w.mag,32));
+  if(track.style.getPropertyValue('--rounds')!==ticks) track.style.setProperty('--rounds',ticks);
+  const bar=$('#magFill'),transform='scaleX('+fill.toFixed(4)+')';
+  if(bar.style.transform!==transform) bar.style.transform=transform;
+}
 function updateHUD(dt){
   const P=G.player, w=WEAPONS[P.cur], a=P.ammo[P.cur], preset=settings.hud;
   G.hud.healthT-=dt; G.hud.ammoT-=dt; G.hud.objT=(G.hud.objT||0)-dt;
@@ -305,11 +355,10 @@ function updateHUD(dt){
   $('#objective').classList.toggle('is-faded',!(preset==='classic'||tab||G.hud.objT>0));
   $('#hpNum').textContent=Math.ceil(P.hp); $('#hpBar').style.width=P.hp+'%'; $('#healthPanel').classList.toggle('low',P.hp<35);
   $('#gem').style.opacity=(.15+P.light*.85).toFixed(2);
-  $('#magNum').textContent=a.mag; $('#resNum').textContent=a.reserve; $('#wName').textContent=w.name; $('#wMode').textContent=w.mode;
-  $('#wStat').textContent=P.wpn.state==='RELOAD'?'Recarregando':P.wpn.state==='SWITCH'?'Trocando':a.mag===0&&a.reserve===0?'Sem munição':a.mag===0?'Recarregue (R)':P.wpn.wallBlock?'Arma obstruída':'';
+  updateAmmo(P,w,a);
   const vg=$('#vignette'); vg.style.opacity=P.hp<35?'':0; vg.classList.toggle('pulse',P.hp<35&&settings.shake); if(P.hp<35&&!settings.shake) vg.style.opacity=.5;
   // retículo
-  const ch=$('#crosshair'); const showC=P.adsT<.6&&!P.dead&&!G.camMode;
+  const ch=$('#crosshair'); const showC=P.adsT<.6&&!P.dead&&!G.camMode&&!P.holster&&P.wpn.state!=='SWITCH';
   if(G.camMode){ const c=photoCandidate(); const lb=$('#camLabel'); if(c&&c.ok){ lb.textContent=c.t.label.replace(' (cópia da mesa)','')+' — enquadrado, clique para fotografar'; lb.className='ok'; } else if(c){ lb.textContent=c.t.label.replace(' (cópia da mesa)','')+' — '+c.reason.toLowerCase(); lb.className=''; } else { lb.textContent='Nenhum alvo de interesse'; lb.className='none'; } } ch.style.display=showC?'':'none';
   if(showC){ const sp=currentSpread()*DEG; const px=Math.tan(sp)/Math.tan(camera.fov*DEG/2)*(canvas.clientHeight/2); ch.style.setProperty('--gap',(4+px).toFixed(1)+'px'); ch.classList.toggle('blocked',P.wpn.wallBlock); }
   // alerta
@@ -394,7 +443,8 @@ const _vmBase=new T.Vector3(), _vmFwd=new T.Vector3();   // vetores de rascunho:
 function updateViewmodel(dt){
   const P=G.player, m=VM.models[P.cur]; if(!m) return;
   VM.root.position.copy(camera.position); VM.root.quaternion.copy(camera.quaternion);
-  VM.root.visible=!P.dead&&!P.holster&&!scoped();
+  const usingScope=scoped();
+  VM.root.visible=!P.dead&&!P.holster&&!usingScope;
   VM.kick=lerp(VM.kick,0,1-Math.exp(-dt*14)); VM.kickRot=lerp(VM.kickRot,0,1-Math.exp(-dt*12));
   const s=P.wpn; let lower=0, rotZ=0, rotX=0; { const crawl=(P.prone||0)*clamp(Math.hypot(P.vx,P.vz)/.8,0,1)*(1-P.adsT); lower+=crawl*.55; rotZ+=Math.sin(P.bob*.5)*.12*crawl; }
   if(s.state==='SWITCH') lower=s.t<.28?s.t/.28:1-(s.t-.28)/.28;

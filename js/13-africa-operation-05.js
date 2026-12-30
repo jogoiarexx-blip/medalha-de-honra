@@ -44,8 +44,8 @@ function mats05(){
     lime:L({map:TEX.lime5}), limeW:L({map:TEX.lime5,color:0xf2eee6}), ochre:L({map:TEX.ochre5}), pink:L({map:TEX.pink5}),
     fac:L({map:TEX.fac5}), facO:L({map:TEX.fac5,color:0xe2c8a2}), facP:L({map:TEX.fac5,color:0xe6d0c0}),
     zel:L({map:TEX.zellige},{shininess:40,specular:0x333333,bumpScale:.01}), terra:L({map:TEX.terra5},{bumpScale:.02}), dust:L({map:TEX.dust5}), cobble:L({map:TEX.cobble5},{bumpScale:.05}),
-    arch:L({map:TEX.arch5}), door:L({map:TEX.door5,bump:false}), shutter:L({map:TEX.shutter5}), awn:new T.MeshLambertMaterial({map:TEX.awn5,side:T.DoubleSide}),
-    rug:L({map:TEX.rug5,bump:false}), wood:L({map:TEX.wood,color:0x7a5534}), dark:MAT.darkWood, brass:MAT.brass, water:MAT.water,
+    arch:L({map:TEX.arch5}), door:L({map:TEX.door5},{bump:false}), shutter:L({map:TEX.shutter5}), awn:new T.MeshLambertMaterial({map:TEX.awn5,side:T.DoubleSide}),
+    rug:L({map:TEX.rug5},{bump:false}), wood:L({map:TEX.wood,color:0x7a5534}), dark:MAT.darkWood, brass:MAT.brass, water:MAT.water,
     leaf:L({color:0x3e6a34}), palm:L({color:0x4a6a2e}), trunk:L({color:0x7a6248}), orange:L({color:0xe08a20}), clay:L({color:0xb0623a}), sheet:new T.MeshLambertMaterial({color:0xf2efe6,side:T.DoubleSide}), sheetB:new T.MeshLambertMaterial({color:0x8fb6d8,side:T.DoubleSide}),
     reed:L({color:0xb89a62}), copper:L({color:0xb06a3a},{specular:0x775533,shininess:60}), bed:L({color:0xe8e2d4}), cushion:L({color:0x9a3a2a}), green:L({color:0x2f5a3a}), steel:L({color:0x4a4e52},{specular:0x666666,shininess:50}),
   };

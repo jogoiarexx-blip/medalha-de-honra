@@ -22,7 +22,7 @@ function fireBolt12(){
   const m=new T.Group(); const sh=new T.Mesh(new T.CylinderGeometry(.012,.012,.42,6),hm(0x6a5a3a)); sh.rotation.x=Math.PI/2; m.add(sh); const tip=new T.Mesh(new T.ConeGeometry(.02,.06,6),hm(0x3a3a3a)); tip.rotation.x=-Math.PI/2; tip.position.z=-.24; m.add(tip);
   m.position.copy(pos); m.lookAt(pos.clone().add(f)); scene.add(m);
   (W.bolts=W.bolts||[]).push({mesh:m,pos:pos.clone(),vel:f.clone().multiplyScalar(58),age:0,done:false});
-  G.stats.shots++; AudioSys.play('cloth',null,1); AudioSys.play('pin',null,.6); emitNoise(P.pos,1,'muffled',null);
+  G.stats.shots++; AudioSys.play('xbow'); emitNoise(P.pos,1,'muffled',null);
   P.pitch+=.6*DEG; VM.kick=.03; G.hud.ammoT=4;
 }
 function dropBolt12(p){

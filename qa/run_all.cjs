@@ -5,6 +5,9 @@
 const {spawnSync}=require('node:child_process'),fs=require('node:fs'),path=require('node:path');
 const ROOT=path.resolve(__dirname,'..'), quick=process.argv.includes('--rapido');
 const SUITE=[
+  ['test_touch_aim.cjs','Navegador','Toque, mira e tiro com dois dedos'],
+  ['test_visibility.cjs','Isolado','Oclusão visual e sombras'],
+  ['test_field_sound.cjs','Navegador','Efeitos, atenuação, canais e estéreo'],
   ['test_webgl_start.cjs','Navegador','Contexto WebGL e aviso de vídeo'],
   ['test_surfaces.cjs','Isolado','Materiais dos blocos e visibilidade das árvores'],
   ['test_weapon_detail.cjs','Navegador','Sete armas em primeira pessoa'],

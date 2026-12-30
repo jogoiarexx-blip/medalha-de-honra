@@ -9,7 +9,7 @@
            da simulação e tempo de simulação descartado.
    Os números só existem depois de medidos; nada aqui é estimado.
    ========================================================= */
-const BUILD_ID='campanha-2026-12-30';
+const BUILD_ID='visibilidade-2026-12-30';
 const DIAG={
   log:[], seen:new Map(), max:40, errors:0,
   report(code,msg,err){
