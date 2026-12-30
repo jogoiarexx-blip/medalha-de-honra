@@ -22,17 +22,17 @@ function buildViewmodels(){
   const gun=L(0x2a2d30), grip=L(0x3d2b1f), sleeve=L(0x2a2832), skin=L(0xc49b78);
   const B=(g,w,h,d,x,y,z,m,rx=0)=>{ const o=new T.Mesh(new T.BoxGeometry(w,h,d),m); o.position.set(x,y,z); o.rotation.x=rx; g.add(o); return o; };
   // P38
-  { const g=new T.Group(); B(g,.034,.04,.2,0,0,-.1,gun); B(g,.03,.1,.045,0,-.065,.0,grip,-.22); B(g,.02,.02,.03,0,0,-.21,gun); B(g,.006,.012,.008,0,.026,-.19,gun); B(g,.006,.012,.008,-.009,.026,-.012,gun); B(g,.006,.012,.008,.009,.026,-.012,gun);
+  { const g=new T.Group(), slide=new T.Group(); g.add(slide); B(slide,.034,.04,.2,0,0,-.1,gun); B(g,.03,.1,.045,0,-.065,.0,grip,-.22); B(g,.02,.02,.03,0,0,-.21,gun); B(slide,.006,.012,.008,0,.026,-.19,gun); B(slide,.006,.012,.008,-.009,.026,-.012,gun); B(slide,.006,.012,.008,.009,.026,-.012,gun);
     B(g,.05,.07,.08,.004,-.085,.02,skin,-.2); B(g,.062,.062,.32,.03,-.13,.21,sleeve,-.25); B(g,.045,.06,.07,-.03,-.09,.0,skin,-.2); B(g,.06,.06,.3,-.065,-.14,.19,sleeve,-.3);
-    B(g,.006,.006,.05,0,-.028,-.04,gun); B(g,.006,.03,.006,0,-.04,-.064,gun); B(g,.012,.016,.014,0,.026,.008,gun); B(g,.036,.012,.12,0,.012,-.1,gun);
+    B(g,.006,.006,.05,0,-.028,-.04,gun); B(g,.006,.03,.006,0,-.04,-.064,gun); B(g,.012,.013,.014,0,.018,.008,gun); B(slide,.036,.012,.12,0,.012,-.1,gun);
     const mag=B(g,.024,.08,.034,0,-.1,.005,gun); mag.visible=false;
     const muzzle=new T.Object3D(); muzzle.position.set(0,0,-.24); g.add(muzzle);
-    VM.models.pistol={g,mag,muzzle,hip:V3(.15,-.16,-.5),ads:V3(0,-.031,-.56),magHome:mag.position.clone()}; }
+    VM.models.pistol={g,mag,muzzle,slide,hip:V3(.15,-.16,-.5),ads:V3(0,-.031,-.56),magHome:mag.position.clone()}; }
   // Sten
   { const g=new T.Group(); const tube=new T.Mesh(new T.CylinderGeometry(.022,.022,.36,8),gun); tube.rotation.x=Math.PI/2; tube.position.set(0,0,-.12); g.add(tube);
     const sh=new T.Mesh(new T.CylinderGeometry(.018,.018,.16,8),gun); sh.rotation.x=Math.PI/2; sh.position.set(0,0,-.37); g.add(sh);
     const mag=B(g,.2,.036,.034,-.13,-.004,-.15,gun);
-    B(g,.012,.07,.24,0,-.035,.13,gun); B(g,.045,.09,.012,0,-.07,.25,gun); B(g,.006,.018,.006,0,.03,-.42,gun); B(g,.02,.02,.004,0,.031,-.04,gun);
+    B(g,.012,.07,.24,0,-.035,.13,gun); B(g,.045,.09,.012,0,-.07,.25,gun); B(g,.006,.018,.006,0,.03,-.42,gun); for(const side of [-1,1]) B(g,.005,.02,.004,side*.008,.031,-.04,gun);
     B(g,.05,.065,.08,.02,-.055,.0,skin,-.15); B(g,.062,.062,.32,.045,-.11,.19,sleeve,-.2); B(g,.05,.055,.075,-.1,-.035,-.15,skin); B(g,.06,.06,.3,-.12,-.1,-.01,sleeve,-.45);
     const muzzle=new T.Object3D(); muzzle.position.set(0,0,-.46); g.add(muzzle);
     VM.models.smg={g,mag,muzzle,hip:V3(.16,-.18,-.52),ads:V3(0,-.0405,-.56),magHome:mag.position.clone()}; }
@@ -45,6 +45,7 @@ function buildViewmodels(){
     VM.models.silenced={g,mag,muzzle,hip:V3(.15,-.16,-.5),ads:V3(0,-.031,-.56),magHome:mag.position.clone()}; }
   buildVM04(B,{gun,grip,sleeve,skin}); buildVM08(B,{gun,grip,sleeve,skin}); buildVM12(B,{gun,grip,sleeve,skin}); if(typeof buildVMmg==='function') buildVMmg(B,{gun,grip,sleeve,skin});
   upgradeVMHands(skin,sleeve);
+  detailWeapons(gun,grip);
   for(const k in VM.models){ VM.models[k].g.visible=false; VM.root.add(VM.models[k].g); }
   { const g=new T.Group(); const gl=new T.Mesh(new T.BoxGeometry(.06,.075,.06),new T.MeshBasicMaterial({color:0xffd590})); g.add(gl);
     B(g,.078,.014,.078,0,.045,0,gun); B(g,.078,.014,.078,0,-.045,0,gun); for(const [x,z] of [[-.034,-.034],[.034,-.034],[-.034,.034],[.034,.034]]) B(g,.008,.09,.008,x,0,z,gun);
@@ -85,7 +86,7 @@ function upgradeVMHands(skin,sleeve){
       for(const s2 of [-1,1]){ const f=BX(.006,.006,L*.6,cuffM); f.quaternion.copy(q); f.rotateX(Math.PI/2); f.position.copy(wrist).addScaledVector(dir,L*.45).add(new T.Vector3(s2*W*.55,W*.3,0)); par.add(f); if(LHq) LHq.attach(f); } });
   }
 }
-function showVM(id){ for(const k in VM.models) VM.models[k].g.visible=(k===id); }
+function showVM(id){ VM.firedId=null; VM.flashT=VM.kick=VM.kickRot=VM.inspectT=0; VM.flash.visible=false; for(const k in VM.models) VM.models[k].g.visible=(k===id); }
 
 function currentSpread(){
   const P=G.player, w=WEAPONS[P.cur]; const moving=Math.hypot(P.vx,P.vz);
@@ -95,7 +96,7 @@ function currentSpread(){
 }
 function playerFire(){
   const P=G.player, w=WEAPONS[P.cur], a=P.ammo[P.cur];
-  G.lastFireT=simTime; if(CHEATS.ammo) a.mag++;
+  VM.firedId=P.cur; G.lastFireT=simTime; if(CHEATS.ammo) a.mag++;
   if(w.bolt){ a.mag--; fireBolt12(); return; }
   if(w.rocket){ a.mag--; fireRocket(); return; }
   a.mag--; G.shotId++; G.stats.shots++;
@@ -105,7 +106,8 @@ function playerFire(){
   P.wpn.bloom=Math.min(4,P.wpn.bloom+w.bloom);
   const kick=w.recoil*DEG*(P.adsT>.5?.7:1)*(P.prone>.5?.65:P.crouch>.5?.8:1);
   P.pitch+=kick; P.yaw+=(rng()-.45)*w.recoilX*DEG; P.wpn.recover+=kick*.62;
-  VM.kick=Math.min(.06,VM.kick+.025); VM.kickRot=Math.min(.18,VM.kickRot+.07); VM.flashT=.05; ejectCasing(w); VM.inspectT=0;
+  const [push,rise]=VM_RESPONSE[P.cur], brace=1-.34*P.adsT;
+  VM.kick=Math.min(.07,VM.kick+push*brace); VM.kickRot=Math.min(.18,VM.kickRot+rise*brace); VM.flashT=.05; ejectCasing(w); VM.inspectT=0;
   G.flashLightT=.05;
   AudioSys.play(w.silent?'silenced':(w.id==='smg'||w.id==='mg')?'smg':'pistol',null);
   emitNoise(P.pos,w.noise,w.silent?'muffled':'gunshot',null);

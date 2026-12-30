@@ -76,6 +76,7 @@ function newMission(levelId,diff,save){
   G=newGameState(levelId,diff); const L=G.level;
   G.refs=L.build()||{};
   polishLevel(L);
+  finishSurfaces();
   buildCovers();
   G.flashLight=new T.PointLight(0xffd090,0,9,2); scene.add(G.flashLight);
   G.lanternLight=new T.PointLight(0xffc98a,0,11,1.5); scene.add(G.lanternLight);

@@ -18,8 +18,12 @@ const AI_BUDGET={ms:0,peak:0,budget:4,far:1,maxFar:2.2,
     if(this.ms>this.budget) this.far=Math.min(this.maxFar,this.far+.02); else if(this.ms<this.budget*.6) this.far=Math.max(1,this.far-.005); }};
 const LOD_STATS={far:0,swaps:0,force:null}, LOD_FAR_IN=44, LOD_FAR_OUT=38;   // force: true/false fixa o nível (uso do QA)
 function lodSoldier(a){
+  if(a.dogMesh) return; // o corpo humano é apenas uma área de acerto
   const L=a.h.lodFar; let far=false;
-  if(APP.state==='PLAYING'&&!APP.debug){ const dx=a.pos.x-camera.position.x, dz=a.pos.z-camera.position.z, d=Math.sqrt(dx*dx+dz*dz)*(camera.fov/75); far=L.on?d>LOD_FAR_OUT:d>LOD_FAR_IN; }
+  if(APP.state==='PLAYING'&&!APP.debug){ const dx=a.pos.x-camera.position.x, dz=a.pos.z-camera.position.z, d2=dx*dx+dz*dz;
+    const scale=settings.quality==='baixo'?.70:settings.quality==='medio'?.9:1;
+    const limit=(L.on?LOD_FAR_OUT:LOD_FAR_IN)*scale*75/camera.fov;
+    far=d2>limit*limit; }
   if(LOD_STATS.force!==null) far=LOD_STATS.force;
   if(far===L.on) return; L.on=far; LOD_STATS.far+=far?1:-1; LOD_STATS.swaps++;
   for(const pr of L.pairs) pr[0].material=far?pr[1]:H2_HIDE;   // casco do capacete (some sozinho se o capacete voar)

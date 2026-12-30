@@ -348,9 +348,9 @@ function chair(x,z,ry,mat){
 function skyDome(seed,stops,moon,clouds){
   const sky=new T.Mesh(new T.SphereGeometry(200,20,10),new T.MeshBasicMaterial({side:T.BackSide,fog:false,depthWrite:false,map:textTex(1024,512,(g,w,h)=>{
     const gr=g.createLinearGradient(0,0,0,h); stops.forEach(([p,c])=>gr.addColorStop(p,c)); g.fillStyle=gr; g.fillRect(0,0,w,h);
-    const R=mulberry32(seed); const night=parseInt(stops[0][1].slice(1,3),16)<0x40; for(let i=0;i<(night?420:0);i++){ const a=.15+R()*.6; g.fillStyle=`rgba(255,255,255,${a*a})`; const s=R()<.06?2:1; g.fillRect(R()*w,R()*h*.44,s,s); }
+    const R=mulberry32(seed); const night=new T.Color(stops[0][1]).g<.3; for(let i=0;i<(night?420:0);i++){ const a=.15+R()*.6; g.fillStyle=`rgba(255,255,255,${a*a})`; const s=R()<.06?2:1; g.fillRect(R()*w,R()*h*.44,s,s); }
     if(moon){ const [mx,my,r]=moon; const rg=g.createRadialGradient(mx,my,0,mx,my,r*7); rg.addColorStop(0,'rgba(230,226,205,.35)'); rg.addColorStop(1,'rgba(230,226,205,0)'); g.fillStyle=rg; g.fillRect(mx-r*7,my-r*7,r*14,r*14); g.fillStyle='#ece7d4'; g.beginPath(); g.arc(mx,my,r,0,Math.PI*2); g.fill(); g.fillStyle='rgba(150,145,130,.35)'; g.beginPath(); g.arc(mx-r*.3,my-r*.2,r*.28,0,Math.PI*2); g.fill(); }
-    for(let i=0;i<clouds;i++){ g.fillStyle=night?`rgba(${34+R()*20|0},${40+R()*20|0},${52+R()*20|0},${.05+R()*.08})`:`rgba(255,250,240,${.1+R()*.14})`; g.beginPath(); g.ellipse(R()*w,h*.38+R()*h*.1,80+R()*160,6+R()*10,0,0,Math.PI*2); g.fill(); }
+    paintClouds(g,w,h,R,clouds,night);
   })}));
   sky.material.map.magFilter=T.LinearFilter; sky.renderOrder=-1; sky.frustumCulled=false; sky.onBeforeRender=function(r,sc,c){ this.position.set(c.position.x,0,c.position.z); this.updateMatrixWorld(); }; scene.add(sky); return sky;
 }

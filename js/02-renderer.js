@@ -50,7 +50,7 @@ const POST={ok:false,
       this.bright=sm({tDiffuse:{value:null},threshold:{value:.6}},'uniform sampler2D tDiffuse; uniform float threshold; varying vec2 vUv; void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; float l=dot(c,vec3(.2126,.7152,.0722)); gl_FragColor=vec4(c*smoothstep(threshold,threshold+.3,l),1.); }');
       this.blur=sm({tDiffuse:{value:null},dir:{value:new T.Vector2()}},'uniform sampler2D tDiffuse; uniform vec2 dir; varying vec2 vUv; void main(){ vec3 s=texture2D(tDiffuse,vUv).rgb*.227; s+=texture2D(tDiffuse,vUv+dir*1.385).rgb*.316; s+=texture2D(tDiffuse,vUv-dir*1.385).rgb*.316; s+=texture2D(tDiffuse,vUv+dir*3.23).rgb*.07; s+=texture2D(tDiffuse,vUv-dir*3.23).rgb*.07; gl_FragColor=vec4(s,1.); }');
       this.final=sm({tDiffuse:{value:null},tBloom:{value:null},bloom:{value:.9},time:{value:0},grain:{value:.03},vig:{value:1},hurt:{value:0},tint:{value:new T.Vector3(1,1,1)},sat:{value:1},con:{value:1}},
-        'uniform sampler2D tDiffuse,tBloom; uniform float bloom,time,grain,vig,hurt,sat,con; uniform vec3 tint; varying vec2 vUv; float rnd(vec2 c){ return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453); } void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; c+=texture2D(tBloom,vUv).rgb*bloom; float l=dot(c,vec3(.2126,.7152,.0722)); c*=mix(vec3(.86,.95,1.14),vec3(1.07,1.,.88),smoothstep(.04,.55,l)); c=mix(vec3(l),c,1.06); c=c*1.08/(1.+c*.1); c=(c-.45)*con+.45; c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,sat); c*=tint; c=max(c,0.); vec2 d=vUv-.5; c*=clamp(1.-dot(d,d)*vig*1.5,0.,1.); c=mix(c,vec3(dot(c,vec3(.33)))*vec3(1.3,.5,.45),hurt); c+=(rnd(vUv*vec2(1311.,717.)+time)-.5)*grain; gl_FragColor=vec4(c,1.); }');
+        'uniform sampler2D tDiffuse,tBloom; uniform float bloom,time,grain,vig,hurt,sat,con; uniform vec3 tint; varying vec2 vUv; float rnd(vec2 c){ return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453); } void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; c+=texture2D(tBloom,vUv).rgb*bloom; float l=dot(c,vec3(.2126,.7152,.0722)); c*=mix(vec3(.86,.95,1.14),vec3(1.07,1.,.88),smoothstep(.04,.55,l)); c=mix(vec3(l),c,1.06); c=c*1.08/(1.+c*.1); c=(c-.45)*con+.45; c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,sat); c*=tint; c=max(c,0.); vec2 d=vUv-.5; c*=clamp(1.-dot(d,d)*vig*1.05,0.,1.); c+=.022*(1.-smoothstep(.0,.32,l)); c=mix(c,vec3(dot(c,vec3(.33)))*vec3(1.3,.5,.45),hurt); c+=(rnd(vUv*vec2(1311.,717.)+time)-.5)*grain; gl_FragColor=vec4(c,1.); }');
       this.ok=true; this.setSize();
     }catch(e){ this.ok=false; this.fail('POST_INIT','pós-processamento indisponível; imagem segue sem bloom e correção de cor',e); }
   },
@@ -70,13 +70,14 @@ const POST={ok:false,
     this.bright.uniforms.tDiffuse.value=this.rt.texture; this.bright.uniforms.threshold.value=MENU3D.on?.55:(G&&G.level&&G.level.bloomTh)||.6; this.pass(this.bright,this.bA);
     const NB=this.blurPasses(); this.passes=2+NB*2+1;
     for(let i=0;i<NB;i++){ this.blur.uniforms.tDiffuse.value=this.bA.texture; this.blur.uniforms.dir.value.set((i+1)/this.bw,0); this.pass(this.blur,this.bB); this.blur.uniforms.tDiffuse.value=this.bB.texture; this.blur.uniforms.dir.value.set(0,(i+1)/this.bh); this.pass(this.blur,this.bA); }
-    const u=this.final.uniforms; u.tDiffuse.value=this.rt.texture; u.tBloom.value=this.bA.texture; u.time.value=(u.time.value+dt)%100; u.grain.value=settings.quality==='alto'?.04:.02; u.bloom.value=settings.quality==='alto'?1:.8;
+    const u=this.final.uniforms; u.tDiffuse.value=this.rt.texture; u.tBloom.value=this.bA.texture; u.time.value=(u.time.value+dt)%100; u.grain.value=settings.quality==='alto'?.019:.012; u.bloom.value=MENU3D.on?.8:(settings.quality==='alto'?.54:.44);
     const GR=MENU3D.on?MENU3D.grade:G&&G.grade; if(GR){ u.tint.value.set(GR[0],GR[1],GR[2]); u.sat.value=GR[3]; u.con.value=GR[4]; } else { u.tint.value.set(1,1,1); u.sat.value=1; u.con.value=1; }
     const P=G&&G.player; u.hurt.value=P&&APP.state==='PLAYING'?clamp((40-P.hp)/40,0,1)*.32+(P.dead?.4:0):0;
     renderer.setRenderTarget(null); this.pass(this.final,null);
   }
 };
 function renderFrame(useVM,dt){
+  if(!MENU3D.on&&G&&G.updateForest) G.updateForest();
   renderer.info.reset();
   if(POST.ok&&settings.quality!=='baixo'){
     try{ POST.render(useVM,dt); return; }
@@ -88,7 +89,7 @@ function renderFrame(useVM,dt){
 /* ---------- texturas procedurais ---------- */
 function canvasTex(w,h,draw,meters){
   const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'); draw(g,w,h);
-  const t=new T.CanvasTexture(c); t.wrapS=t.wrapT=T.RepeatWrapping; t.magFilter=T.NearestFilter; t.anisotropy=4;
+  const t=new T.CanvasTexture(c); t.wrapS=t.wrapT=T.RepeatWrapping; t.magFilter=T.LinearFilter; t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
   if(meters) t.repeat.set(1/meters,1/meters);
   return t;
 }

@@ -11,9 +11,9 @@ const FX={parts:[],decals:[],tracers:[],flashes:[],pi:0,di:0,ti:0,fi:0,
     const dg=new T.PlaneGeometry(.11,.11);
     this.decalMats={stone:new T.MeshBasicMaterial({color:0x111111,transparent:true,opacity:.7,polygonOffset:true,polygonOffsetFactor:-2,depthWrite:false}),wood:new T.MeshBasicMaterial({color:0x22160c,transparent:true,opacity:.8,polygonOffset:true,polygonOffsetFactor:-2,depthWrite:false}),metal:new T.MeshBasicMaterial({color:0x9aa0a0,transparent:true,opacity:.6,polygonOffset:true,polygonOffsetFactor:-2,depthWrite:false})};
     for(let i=0;i<80;i++){ const m=new T.Mesh(dg,this.decalMats.stone); m.visible=false; scene.add(m); this.decals.push(m); }
-    for(let i=0;i<20;i++){ const geo=new T.BufferGeometry().setFromPoints([V3(),V3()]); const l=new T.Line(geo,new T.LineBasicMaterial({color:0xffd690,transparent:true,opacity:0})); l.frustumCulled=false; scene.add(l); this.tracers.push({l,t:0}); }
+    for(let i=0;i<20;i++){ const geo=new T.BufferGeometry().setFromPoints([V3(),V3()]); const l=new T.Line(geo,new T.LineBasicMaterial({color:0xffd690,transparent:true,opacity:0})); l.visible=false; l.frustumCulled=false; scene.add(l); this.tracers.push({l,t:0}); }
     this.sprites=[]; for(let i=0;i<130;i++){ const sp=new T.Sprite(new T.SpriteMaterial({map:SOFTTEX||null,transparent:true,depthWrite:false,opacity:0})); sp.visible=false; scene.add(sp); this.sprites.push({sp,v:V3(),life:0,max:1,size:1,a:1}); } this.si=0;
-    this.casings=[]; FX.cgeo=FX.cgeo||new T.BoxGeometry(.01,.01,.026); FX.cmat=FX.cmat||new T.MeshPhongMaterial({color:0xb8913a,specular:0x887744,shininess:80}); for(let i=0;i<24;i++){ const m=new T.Mesh(FX.cgeo,FX.cmat); m.visible=false; scene.add(m); this.casings.push({m,v:V3(),av:V3(),life:0,b:0}); } this.ci=0;
+    this.casings=[]; FX.cgeo=FX.cgeo||new T.CylinderGeometry(.005,.005,.026,7).rotateX(Math.PI/2); FX.cmat=FX.cmat||new T.MeshPhongMaterial({color:0xb8913a,specular:0x887744,shininess:80}); for(let i=0;i<24;i++){ const m=new T.Mesh(FX.cgeo,FX.cmat); m.visible=false; scene.add(m); this.casings.push({m,v:V3(),av:V3(),life:0,b:0}); } this.ci=0;
     const fg=new T.PlaneGeometry(.45,.45); const fm=new T.MeshBasicMaterial({map:FLASHTEX||null,color:0xffd27a,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
     for(let i=0;i<8;i++){ const m=new T.Mesh(fg,fm); m.visible=false; scene.add(m); this.flashes.push({m,t:0}); }
   },
@@ -28,13 +28,13 @@ const FX={parts:[],decals:[],tracers:[],flashes:[],pi:0,di:0,ti:0,fi:0,
     const lim=QUALITY[settings.quality].decals; const m=this.decals[this.di=(this.di+1)%lim]; m.visible=true; m.material=this.decalMats[mat]||this.decalMats.stone;
     m.position.copy(p).addScaledVector(n,.012); m.lookAt(V3().copy(p).add(n)); m.rotation.z=Math.random()*6; m.scale.setScalar(rnd(.7,1.2));
   },
-  tracer(a,b){ const t=this.tracers[this.ti=(this.ti+1)%this.tracers.length]; const pos=t.l.geometry.attributes.position; pos.setXYZ(0,a.x,a.y,a.z); pos.setXYZ(1,b.x,b.y,b.z); pos.needsUpdate=true; t.l.geometry.computeBoundingSphere(); t.t=.07; t.l.material.opacity=.75; },
+  tracer(a,b){ const t=this.tracers[this.ti=(this.ti+1)%this.tracers.length]; const pos=t.l.geometry.attributes.position; pos.setXYZ(0,a.x,a.y,a.z); pos.setXYZ(1,b.x,b.y,b.z); pos.needsUpdate=true; t.l.geometry.computeBoundingSphere(); t.t=.07; t.l.visible=true; t.l.material.opacity=.75; },
   puff(p,n,color,size,life,vel,alpha=.35){ if(!MAT_HQ&&n>1) n=1; for(let i=0;i<n;i++){ const q=this.sprites[this.si=(this.si+1)%this.sprites.length]; q.sp.visible=true; q.sp.position.copy(p).add(V3(rnd(-.05,.05),rnd(-.03,.05),rnd(-.05,.05))); q.sp.material.color.setHex(color); q.a=alpha*rnd(.7,1); q.sp.material.opacity=q.a; q.size=size*rnd(.8,1.3); q.sp.scale.setScalar(q.size); q.v.copy(vel||V3()).add(V3(rnd(-.15,.15),rnd(0,.2),rnd(-.15,.15))); q.life=0; q.max=life*rnd(.8,1.2); } },
   casing(p,v){ const c=this.casings[this.ci=(this.ci+1)%this.casings.length]; c.m.visible=true; c.m.position.copy(p); c.v.copy(v); c.av.set(rnd(-20,20),rnd(-20,20),rnd(-20,20)); c.life=0; c.b=0; },
   flash(p){ const f=this.flashes[this.fi=(this.fi+1)%this.flashes.length]; f.m.visible=true; f.m.position.copy(p); f.m.lookAt(camera.position); f.m.rotation.z=Math.random()*3; f.t=.05; },
   update(dt){
     for(const q of this.parts){ if(!q.m.visible) continue; q.life+=dt; if(q.life>=q.max){ q.m.visible=false; continue; } q.v.y-=q.grav*dt; q.m.position.addScaledVector(q.v,dt); if(q.m.position.y<.02){ q.m.position.y=.02; q.v.multiplyScalar(.3); } q.m.material.opacity=1-q.life/q.max; }
-    for(const t of this.tracers){ if(t.t>0){ t.t-=dt; t.l.material.opacity=Math.max(0,t.t/.07*.75); } }
+    for(const t of this.tracers){ if(t.t>0){ t.t-=dt; t.l.visible=t.t>0; t.l.material.opacity=Math.max(0,t.t/.07*.75); } }
     for(const f of this.flashes){ if(f.t>0){ f.t-=dt; if(f.t<=0) f.m.visible=false; } }
     for(const q of this.sprites){ if(!q.sp.visible) continue; q.life+=dt; const t=q.life/q.max; if(t>=1){ q.sp.visible=false; continue; } q.sp.position.addScaledVector(q.v,dt); q.v.multiplyScalar(.97); q.sp.scale.setScalar(q.size*(1+t*1.8)); q.sp.material.opacity=q.a*(1-t); }
     for(const c of this.casings){ if(!c.m.visible) continue; c.life+=dt; if(c.life>7){ c.m.visible=false; continue; } if(c.b>=3) continue; c.v.y-=9.8*dt; c.m.position.addScaledVector(c.v,dt); c.m.rotation.x+=c.av.x*dt; c.m.rotation.y+=c.av.y*dt; c.m.rotation.z+=c.av.z*dt;

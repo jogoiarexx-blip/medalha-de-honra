@@ -10,11 +10,11 @@
 WEAPONS.xbow={id:'xbow',name:'Besta de caça',cat:'Besta silenciosa',mode:'VIROTE',auto:false,bolt:true,silent:true,rpm:30,dmg:120,mag:1,reserveMax:16,reload:{out:.15,in:1.5,end:1.8},spreadHip:1.5,spreadADS:.06,bloom:.3,recoil:.5,recoilX:.1,adsTime:.24,noise:1,falloff:[35,90,.8],fovADS:42,ammoName:'virotes'};
 function buildVM12(B,M){
   const g=new T.Group(); const wood=new T.MeshPhongMaterial({color:0x5a3e24,shininess:12,specular:0x111111});
-  B(g,.05,.06,.56,0,-.03,-.12,wood); B(g,.045,.1,.18,0,-.08,.2,wood,-.25); B(g,.62,.025,.04,0,.0,-.38,M.gun); B(g,.4,.006,.006,0,.0,-.3,new T.MeshBasicMaterial({color:0xd8d0b8}));
+  B(g,.05,.06,.56,0,-.03,-.12,wood); B(g,.045,.1,.18,0,-.08,.2,wood,-.25); B(g,.62,.025,.04,0,.0,-.38,M.gun);
   const bolt=new T.Group(); g.add(bolt); B(bolt,.012,.012,.38,0,.03,-.26,hm(0x6a5a3a)); B(bolt,.02,.02,.04,0,.03,-.46,M.gun);
   B(g,.05,.07,.08,0,-.07,.1,M.skin); B(g,.062,.062,.3,.03,-.12,.26,M.sleeve,-.25); B(g,.05,.06,.07,-.02,-.06,-.32,M.skin); B(g,.06,.06,.3,-.07,-.11,-.2,M.sleeve,-.5);
   const muzzle=new T.Object3D(); muzzle.position.set(0,.03,-.5); g.add(muzzle);
-  VM.models.xbow={g,mag:bolt,muzzle,hip:V3(.15,-.13,-.34),ads:V3(0,-.1,-.28),magHome:bolt.position.clone()};
+  VM.models.xbow={wood,cords:[],g,mag:bolt,muzzle,hip:V3(.15,-.13,-.34),ads:V3(0,-.1,-.28),magHome:bolt.position.clone()};
 }
 function fireBolt12(){
   const P=G.player; const f=V3(0,0,-1).applyQuaternion(camera.quaternion); const rng=mulberry32((++G.shotId)*31+G.seed); jitterDir(f,currentSpread()*DEG,rng);
@@ -106,7 +106,7 @@ function buildLevel12(){
   // floresta
   const trunks=[], tops=[]; const clear=(x,z)=>(Math.abs(z-20)<5)||(Math.abs(z-36)<4)||(x>-10&&x<12&&z>-48&&z<-24)||(x>-12&&x<12&&z>-24&&z<26&&Math.abs(x)<5)||(x>12&&x<22&&z>0&&z<12)||(x>34&&x<54&&z>34&&z<52)||(x>-58&&x<-42&&z>40&&z<62)||(Math.abs(x+48)<3&&z>22&&z<56);
   for(let i=0;i<520;i++){ const R=mulberry32(7000+i); const x=-68+R()*136, z=-58+R()*124; if(clear(x,z)) continue; const h=5+R()*5; trunks.push([x,1.4,z,.35,2.8,.35,0]); tops.push([x,2.4+h/2,z,1.8+R()*.8,h,1.8+R()*.8,R()*3]); if(Math.hypot(x+48,z-50)>6) addSolidOnly(x-.3,x+.3,z-.3,z+.3,3,0,true); }
-  instanced(new T.CylinderGeometry(.5,.6,1,6),hm(0x2a1e14),trunks); instanced(new T.ConeGeometry(1,1,7),hm(0x14221a),tops);
+  plantForest(trunks,tops,false);
   // cabana da Rede
   addBlock(-56,-50,54,60,2.6,{mat:M.wood,surf:'wood',top:MAT.roof,seg:1});
   // lampiões
@@ -405,7 +405,7 @@ function buildLevel14(){
   // floresta
   const trunks=[], tops=[]; const clear=(x,z)=>(Math.abs(x)<5.5&&z<54)||(x>14&&x<28)||(z<-50)||(x>27&&x<52&&z>-29&&z<7)||(x>27&&x<46&&Math.abs(z+11)<4)||(x>-14&&x<16&&z>31&&z<52)||(z>44&&z<52&&x>-40&&x<2)||(x>-44&&x<-24&&z>50&&z<66)||(x>2&&x<36&&z>48)||(x>8&&x<14&&z>-16&&z<-6)||(Math.hypot(x+19,z-3)<8);
   for(let i=0;i<560;i++){ const R=mulberry32(14000+i); const x=-68+R()*136, z=-54+R()*124; if(clear(x,z)) continue; const h=5+R()*6; trunks.push([x,1.4,z,.35,2.8,.35,0]); tops.push([x,2.4+h/2,z,1.8+R()*.8,h,1.8+R()*.8,R()*3]); addSolidOnly(x-.3,x+.3,z-.3,z+.3,3,0,true); }
-  instanced(new T.CylinderGeometry(.5,.6,1,6),hm(0x2a1e14),trunks); instanced(new T.ConeGeometry(1,1,7),hm(0x14221a),tops);
+  plantForest(trunks,tops,false);
   for(let i=0;i<30;i++){ const R=mulberry32(14900+i); const x=-60+R()*120, z=-50+R()*110; if(clear(x,z)) continue; const s=.4+R()*.7; addMesh(new T.DodecahedronGeometry(s,0),rock,x,s*.5,z,'stone'); addSolidOnly(x-s*.7,x+s*.7,z-s*.7,z+s*.7,s,0,true); }
   // clareira com troncos cortados (cobertura)
   for(const [x,z] of [[-19,1],[-16,6],[-22,5]]){ const l=addMesh(new T.CylinderGeometry(.35,.35,4,8).rotateZ(Math.PI/2),hm(0x4a3422),x,.35,z,'wood'); addSolidOnly(x-2,x+2,z-.35,z+.35,.7,0,true); }

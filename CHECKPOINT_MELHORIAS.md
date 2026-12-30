@@ -762,3 +762,19 @@ O usuário autorizou explicitamente: “sim publicar”. PR #12: https://github.
 
 - CI completo aprovado: https://github.com/jogoiarexx-blip/medalha-de-honra/actions/runs/43860232585 — estrutural, estado, recursos e campanha. 91 isolados e seis estruturais; testes de saves/menus/combate/alturas/cenários/recargas/perfis/áudio/IA aprovados. Matriz técnica das 27 operações passou início, simulação, movimento, checkpoint/load, morte, transição forçada e menu. Cinco cenas de desempenho capturadas. Isso não comprova objetivos/extração jogados ou FPS de Android real.
 - PR #12 integrado em `cb46b74ff38e32f6c393910311ab88994b58dfb2` após aprovação dos dois CIs e da revisão visual. Nenhuma alteração adicional no código de produção após o candidato validado. Esta atualização final altera somente o checkpoint.
+
+## Campanha e armas · 30/12/2026
+
+Base na main em `364848c`. Build `campanha-2026-12-30`.
+
+- Agrupamento de faces que compartilham material, menor subdivisão de superfícies planas com iluminação por pixel e retirada de traçantes inativos da fila de desenho. Preservados os alvos independentes e os sólidos de colisão.
+- Paredes com gradação por vértice, mapa de contato compartilhado pelos pisos, texturas com desgaste e céu com nuvens difusas. Brilho e granulação reduzidos. Os pinheiros das operações 12, 14, 18 e 20 usam copas em camadas e descarte de instâncias fora da câmera e além da névoa. Neve e estrada têm texturas próprias.
+- Sete armas com acabamento por material, partes móveis e miras ajustadas. Corrigida a visibilidade da munição e dos carregadores, inclusive o tambor da MG 34 e o virote da besta. Mantidos os valores de dano e cadência e as chaves dos saves.
+
+### Verificações locais
+
+- Chromium com SwiftShader. Sintaxe, 93 testes isolados, seis estruturais, combate e alturas, sete armas, três perfis gráficos, três estilos e cinco formatos de tela. Também houve movimento, disparo e recarga com teclado e mouse no laço normal da 01.
+- Matriz de 27 operações com simulação controlada, sem laço automático entre as verificações e janela de 480 × 270. Início, simulação, movimento, checkpoint, restauração, morte, transição forçada e menu passaram. Repetidas 12, 14, 18 e 20 após a revisão da floresta.
+- Comparação do primeiro quadro por missão em 800 × 450, perfil Médio, arma visível, escala automática desativada e semente fixa. As chamadas de desenho diminuíram em todas as 27 operações. Soma de 27.361 para 13.367 (−51,1%). Triângulos de 7.179.369 para 7.051.974. Quantidades de sólidos e alvos preservadas por fase. Para reproduzir, execute `node qa/measure_opening.cjs` e repita com `QA_ROOT` apontando para a revisão anterior.
+- Testes adicionais em `qa/test_surfaces.cjs` e `qa/test_weapon_detail.cjs`. Use `QA_WEAPON_SHOTS=1` para registrar as capturas das armas.
+- Pendentes de validação em aparelho físico: FPS, memória em sessões prolongadas e percurso manual de todos os objetivos até a extração.

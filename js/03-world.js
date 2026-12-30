@@ -64,13 +64,17 @@ function worldUV(geo,ox,oy,oz){
 }
 function addBlock(x0,x1,z0,z1,h,o={}){
   const y0=o.y0||0, w=x1-x0, d=z1-z0, seg=o.seg||1.8;
-  const geo=new T.BoxGeometry(w,h,d,Math.max(1,Math.ceil(w/seg)),Math.max(1,Math.ceil(h/seg)),Math.max(1,Math.ceil(d/seg)));
+  // Em Phong a luz é calculada por pixel. Planos longos não precisam
+  // da mesma subdivisão horizontal usada para iluminação por vértice.
+  const flat=!o.inner&&(o.mat||MAT.facadeA).isMeshPhongMaterial;
+  const span=flat?Math.max(4,seg):seg;
+  const geo=new T.BoxGeometry(w,h,d,Math.max(1,Math.ceil(w/span)),Math.max(1,Math.ceil(h/seg)),Math.max(1,Math.ceil(d/span)));
   const cx=(x0+x1)/2, cy=y0+h/2, cz=(z0+z1)/2;
   worldUV(geo,cx,cy,cz);
   const base=o.mat||MAT.facadeA;
   const arr=[base,base,o.top||(o.mat?base:MAT.roof),o.bottom||base,base,base];
   if(o.inner) for(const k in o.inner) arr[FACE[k]]=o.inner[k];
-  const m=new T.Mesh(geo,arr); m.position.set(cx,cy,cz); m.userData.mat=o.surf||'stone';
+  const m=new T.Mesh(geo,arr); m.position.set(cx,cy,cz); m.userData.mat=o.surf||'stone'; m.userData.worldBlock=true;
   scene.add(m); W.shootables.push(m);
   if(o.solid!==false){ const s={minX:x0,maxX:x1,minZ:z0,maxZ:z1,minY:y0,maxY:y0+h,active:true,mesh:m,cover:!!o.cover,door:null}; W.solids.push(s); m.userData.solid=s; return s; }
   return {mesh:m};

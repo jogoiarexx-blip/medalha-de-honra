@@ -14,11 +14,11 @@ function buildVM08(B,M){
   B(g,.05,.07,.62,0,-.02,-.12,wood); B(g,.045,.12,.2,0,-.07,.22,wood,-.2); B(g,.022,.022,.5,0,.01,-.62,M.gun); B(g,.03,.03,.16,0,.02,-.34,M.gun);
   const sc=new T.Mesh(new T.CylinderGeometry(.022,.022,.3,10),M.gun); sc.rotation.x=Math.PI/2; sc.position.set(0,.075,-.08); g.add(sc);
   for(const z of [-.24,.08]){ const r=new T.Mesh(new T.CylinderGeometry(.028,.028,.05,10),M.gun); r.rotation.x=Math.PI/2; r.position.set(0,.075,z); g.add(r); }
-  B(g,.012,.04,.012,.03,.02,.02,M.gun); const bolt=new T.Mesh(new T.SphereGeometry(.014,8,6),M.gun); bolt.position.set(.045,.03,.03); g.add(bolt);
+  const handle=B(g,.012,.04,.012,.03,.02,.02,M.gun); const bolt=new T.Mesh(new T.SphereGeometry(.014,8,6),M.gun); bolt.position.set(.045,.03,.03); g.add(bolt);
   const mag=new T.Group(); g.add(mag); B(mag,.035,.07,.06,0,-.08,-.05,M.gun);
   B(g,.05,.07,.08,0,-.07,.1,M.skin); B(g,.062,.062,.3,.03,-.12,.26,M.sleeve,-.25); B(g,.05,.06,.07,-.02,-.06,-.36,M.skin); B(g,.06,.06,.3,-.07,-.11,-.22,M.sleeve,-.5);
   const muzzle=new T.Object3D(); muzzle.position.set(0,.01,-.88); g.add(muzzle);
-  VM.models.rifle={g,mag,muzzle,hip:V3(.15,-.13,-.36),ads:V3(0,-.075,-.3),magHome:mag.position.clone()};
+  VM.models.rifle={wood,boltParts:[handle,bolt],g,mag,muzzle,hip:V3(.15,-.13,-.36),ads:V3(0,-.075,-.3),magHome:mag.position.clone()};
 }
 function scoped(){ const P=G.player, w=WEAPONS[P.cur]; const on=!!(w&&w.scope&&P.adsT>.86&&!G.camMode&&!P.dead&&!P.holster); const el=$('#scope'); if(el&&el.hidden===on) el.hidden=!on; const ch=$('#crosshair'); if(ch) ch.style.visibility=on?'hidden':''; return on; }
 /* ---- veículos que se movem ---- */

@@ -401,10 +401,8 @@ function updateViewmodel(dt){
   if(P.sprinting){ lower=Math.max(lower,.35); rotZ=.35; }
   if(s.wallBlock){ lower=Math.max(lower,.45); rotX=.6; }
   if(s.state==='RELOAD'){ const w=WEAPONS[P.cur]; const tt=s.t/w.reload.end; const k=Math.sin(Math.min(1,tt)*Math.PI); lower=Math.max(lower,k*.4); rotZ=k*.6; rotX=-k*.2;
-    m.mag.visible=P.cur==='pzf'?!!s.ev.in:(s.ev.out&&!s.ev.in ? true : P.cur==='smg');
-    if(P.cur==='smg'){ m.mag.position.copy(m.magHome); if(s.ev.out&&!s.ev.in) m.mag.position.x-=.25; }
-    else { m.mag.position.copy(m.magHome); if(s.ev.out&&!s.ev.in) m.mag.position.y-=.12; }
-  } else { m.mag.visible=P.cur==='smg'||(P.cur==='pzf'&&!!P.ammo.pzf&&P.ammo.pzf.mag>0); m.mag.position.copy(m.magHome); }
+  }
+  animateAction(m,P,s,WEAPONS[P.cur]);
   if(m.lh){ if(s.state==='RELOAD'){ const w=WEAPONS[P.cur]; const tt=clamp(s.t/w.reload.end,0,1); const k=Math.sin(tt*Math.PI), k2=Math.sin(clamp((tt-.2)/.6,0,1)*Math.PI); m.lh.position.set((P.cur==='smg'?-.18:-.04)*k,-.3*k2-.04*k,.08*k2); m.lh.rotation.set(.6*k2,0,-.4*k2); } else { m.lh.position.multiplyScalar(1-Math.min(1,dt*12)); m.lh.rotation.x*=1-Math.min(1,dt*12); m.lh.rotation.z*=1-Math.min(1,dt*12); } }
   let insY=0, insZ=0, insX=0; if(VM.inspectT>0){ if(P.adsT>.1||s.state!=='READY'&&s.state!=='IDLE'&&s.state!==undefined&&s.state!=='READY'||P.sprinting||G.lastFireT>simTime-.3) VM.inspectT=0; else { VM.inspectT-=dt; const t=1-VM.inspectT/2.4; const e1=Math.sin(clamp(t/.45,0,1)*Math.PI/2), e2=Math.sin(clamp((t-.45)/.4,0,1)*Math.PI); const back=t>.85?1-(t-.85)/.15:1; insZ=(.9*e1-1.4*e2*0)*back; insY=(-.7*e2)*back+(.25*e1)*back; insX=(-.25*e1+.35*e2)*back; } }
   const sp=Math.hypot(P.vx,P.vz); const bobX=settings.bob?Math.sin(P.bob)*.012*clamp(sp/3,0,1):0, bobY=settings.bob?Math.abs(Math.cos(P.bob))*.01*clamp(sp/3,0,1):0;
@@ -412,8 +410,10 @@ function updateViewmodel(dt){
   m.g.position.set(base.x+bobX*(1-P.adsT*.85),base.y-bobY*(1-P.adsT*.85)-lower*.25,base.z+VM.kick);
   m.g.rotation.set(VM.kickRot+rotX+insX,insY,rotZ+insZ); if(VM.inspectT>0) m.g.position.x-=.06*Math.abs(insZ);
   if(VM.throwT>0){ VM.throwT-=dt; const k=Math.sin(clamp(VM.throwT/.5,0,1)*Math.PI); m.g.position.y-=k*.22; m.g.rotation.x-=k*.5; }
-  VM.flashT-=dt; VM.flash.visible=VM.flashT>0; if(VM.flash.visible){ VM.flash.position.copy(m.g.position).add(m.muzzle.position); VM.flash.rotation.z=Math.random()*3; }
-  const lit=.2+P.light*.8; VM.amb.intensity=.25+lit*.45; VM.dl.intensity=.2+lit*.6;
+  VM.flashT-=dt; VM.flash.visible=VM.flashT>0; if(VM.flash.visible){ VM.flash.position.copy(m.muzzle.position).applyQuaternion(m.g.quaternion).add(m.g.position);
+    VM.flash.scale.setScalar(VM_RESPONSE[P.cur][2]*(.75+.25*Math.random()));
+    VM.flash.rotation.z=Math.random()*3; }
+  const lit=.2+P.light*.8; VM.amb.intensity=.34+lit*.44; VM.dl.intensity=.42+lit*.53+(VM.flash.visible?.65:0);
   G.flashLightT-=dt; G.flashLight.position.copy(camera.position); G.flashLight.intensity=G.flashLightT>0?2.2:0;
   VM.lamp.visible=P.lantern&&!P.dead; VM.lamp.position.y=-.25-P.adsT*.14+bobY; VM.lamp.rotation.z=bobX*3;
   { const lampOn=P.lantern&&!P.dead; for(const k in VM.models){ const mm=VM.models[k]; if(mm.lh) mm.lh.visible=!lampOn; } }

@@ -36,7 +36,7 @@ function buildLevel18(){
   scene.background=new T.Color(0x10141c); scene.fog=new T.FogExp2(0x1a1e26,.024);
   skyDome(1818,[[0,'#0a0e18'],[.3,'#1a2030'],[.45,'#2a3040'],[.5,'#3a3e48'],[.53,'#1a1a1e'],[1,'#0a0a0a']],null,4);
   scene.add(new T.HemisphereLight(0x8a9ab8,0x3a3e44,.55)); const moon=new T.DirectionalLight(0xa8b8d8,.25); moon.position.set(20,40,30); scene.add(moon); scene.add(new T.AmbientLight(0x2a3040,.35));
-  const snow=MAT_HQ?new T.MeshPhongMaterial({map:TEX.dust5,color:0xd8dce4,shininess:20,specular:0x222428}):new T.MeshLambertMaterial({map:TEX.dust5,color:0xd8dce4});
+  const snow=MAT_HQ?new T.MeshPhongMaterial({map:winterSurface(false),color:0xeaf1fb,shininess:20,specular:0x222428}):new T.MeshLambertMaterial({map:winterSurface(false),color:0xeaf1fb});
   const plaster=new T.MeshLambertMaterial({map:TEX.lime5,color:0xb8b0a0}), timber=new T.MeshLambertMaterial({map:TEX.lime5,color:0x8a7a6a}), rock=new T.MeshLambertMaterial({map:TEX.rock6||TEX.lime5,color:0xa8a8b0}), roofS=new T.MeshLambertMaterial({color:0xd0d4dc});
   floorPlane(110,110,0,0,snow,'stone',0); floorPlane(7,92,0,4,new T.MeshLambertMaterial({map:TEX.dust5,color:0x8a8478}),'stone',.012);
   // montanha ao norte e limites
@@ -71,7 +71,7 @@ function buildLevel18(){
   // árvores nevadas
   const trunks=[], tops=[]; const clear=(x,z)=>Math.abs(x)<6||(z<-24&&x>-12&&x<20)||(x>-46&&x<-24&&z>-30&&z<-6)||(x>26&&x<48&&z>-32&&z<-2)||(x>-42&&x<34&&z>-8&&z<38)||(z>44);
   for(let i=0;i<220;i++){ const R=mulberry32(18000+i); const x=-48+R()*96, z=-44+R()*94; if(clear(x,z)) continue; trunks.push([x,1,z,.3,2,.3,0]); const h=4+R()*4; tops.push([x,2+h/2,z,1.6,h,1.6,R()*3]); addSolidOnly(x-.3,x+.3,z-.3,z+.3,3,0,true); }
-  instanced(new T.CylinderGeometry(.5,.6,1,6),hm(0x2a1e14),trunks); instanced(new T.ConeGeometry(1,1,7),hm(0x2a3a34),tops); instanced(new T.ConeGeometry(1.02,1,7),new T.MeshLambertMaterial({color:0xe8ecf4,transparent:true,opacity:.5}),tops.map(t=>[t[0],t[1]+t[4]*.18,t[2],t[3]*.7,t[4]*.6,t[5]*.7,t[6]]));
+  plantForest(trunks,tops,true);
   // luzes
   const lit18=[]; for(const [id,x,z,dx] of [['L1',3.8,20,-1],['L2',-3.8,6,1],['L3',3.8,-10,-1],['L4',8,-26,-1],['L5',-12,-30,1],['L6',30,-8,1]]){ const L=lampPost(id,x,z,dx,0); if(L){ L.base=1.05; L.light.intensity=1.05; } lit18.push([x,z,9]); }
   bulb('O1',14,3.2,16,6); bulb('O2',19,3.2,22,5); bulb('X1',38,3.2,-17,6); lit18.push([14,16,6],[38,-17,6]);
@@ -280,13 +280,14 @@ LEVEL_ORDER.push('19');
 WEAPONS.mg=Object.assign({},WEAPONS.smg,{id:'mg',name:'MG 34 (montada)',cat:'Metralhadora do sidecar',mode:'AUTO',auto:true,rpm:760,dmg:40,mag:75,reserveMax:999,recoil:.9,recoilX:.35,spreadHip:1.6,spreadADS:.9,bloom:.35,noise:30,falloff:[40,120,.7],fovADS:52,ammoName:'cartuchos'});
 function buildVMmg(B,M){
   const g=new T.Group(); const blk=new T.MeshPhongMaterial({color:0x26282a,shininess:24,specular:0x222222});
-  B(g,.07,.09,.5,0,-.02,-.1,blk); B(g,.05,.11,.2,0,-.06,.2,new T.MeshPhongMaterial({color:0x3a2a1c,shininess:8}),-.15);
+  const wood=new T.MeshPhongMaterial({color:0x543623,shininess:8});
+  B(g,.07,.09,.5,0,-.02,-.1,blk); B(g,.05,.11,.2,0,-.06,.2,wood,-.15);
   const jacket=new T.Mesh(new T.CylinderGeometry(.03,.03,.5,10),blk); jacket.rotation.x=Math.PI/2; jacket.position.set(0,.01,-.58); g.add(jacket);
   for(let i=0;i<5;i++){ const h=new T.Mesh(BOX(.062,.012,.04),new T.MeshBasicMaterial({color:0x0a0a0a})); h.position.set(0,.03,-.4-i*.08); g.add(h); }
   const mag=new T.Group(); g.add(mag); const drum=new T.Mesh(new T.CylinderGeometry(.075,.075,.09,14),blk); drum.rotation.z=Math.PI/2; drum.position.set(-.08,-.02,-.14); mag.add(drum);
   B(g,.05,.07,.08,.0,-.08,.06,M.skin); B(g,.062,.062,.3,.03,-.12,.22,M.sleeve,-.25); B(g,.05,.06,.07,-.03,-.05,-.3,M.skin); B(g,.06,.06,.3,-.08,-.1,-.18,M.sleeve,-.5);
   const muzzle=new T.Object3D(); muzzle.position.set(0,.01,-.85); g.add(muzzle);
-  VM.models.mg={g,mag,muzzle,hip:V3(.13,-.15,-.36),ads:V3(0,-.1,-.3),magHome:mag.position.clone()};
+  VM.models.mg={wood,g,mag,muzzle,hip:V3(.13,-.15,-.36),ads:V3(0,-.1,-.3),magHome:mag.position.clone()};
 }
 const PATH20=[[0,180],[0,130],[30,100],[30,60],[0,30],[-40,20],[-60,-10],[-60,-50],[-30,-80],[10,-90],[40,-120],[40,-160],[40,-196]];
 function path20(){ const P=PATH20, seg=[]; let L=0; for(let i=0;i<P.length-1;i++){ const a=P[i], b=P[i+1], l=Math.hypot(b[0]-a[0],b[1]-a[1]); seg.push({a,b,l,s0:L}); L+=l; } return {seg,L}; }
@@ -305,12 +306,14 @@ function buildLevel20(){
   scene.background=new T.Color(0x10141c); scene.fog=new T.FogExp2(0x1a1e26,.018);
   skyDome(2020,[[0,'#0a0e18'],[.3,'#1a2030'],[.45,'#2a3040'],[.5,'#3a3e48'],[.53,'#1a1a1e'],[1,'#0a0a0a']],null,4);
   scene.add(new T.HemisphereLight(0x9aaac8,0x3a3e44,.62)); const moon=new T.DirectionalLight(0xa8b8d8,.3); moon.position.set(20,40,30); scene.add(moon); scene.add(new T.AmbientLight(0x2a3040,.4));
-  const snow=MAT_HQ?new T.MeshPhongMaterial({map:TEX.dust5,color:0xd8dce4,shininess:20,specular:0x222428}):new T.MeshLambertMaterial({map:TEX.dust5,color:0xd8dce4}), roadM=new T.MeshLambertMaterial({map:TEX.dust5,color:0x8a8478}), roofS=new T.MeshLambertMaterial({color:0xd0d4dc}), plaster=new T.MeshLambertMaterial({map:TEX.lime5,color:0xb0a898});
+  const snow=MAT_HQ?new T.MeshPhongMaterial({map:winterSurface(false),color:0xeaf1fb,shininess:20,specular:0x222428}):new T.MeshLambertMaterial({map:winterSurface(false),color:0xeaf1fb}), roadM=new T.MeshLambertMaterial({map:winterSurface(true)}), roofS=new T.MeshLambertMaterial({color:0xd0d4dc}), plaster=new T.MeshLambertMaterial({map:TEX.lime5,color:0xb0a898});
   floorPlane(260,440,-10,-5,snow,'stone',0);
-  const path=path20(); for(const g of path.seg){ const cx=(g.a[0]+g.b[0])/2, cz=(g.a[1]+g.b[1])/2; const m=new T.Mesh(new T.PlaneGeometry(7,g.l+7).rotateX(-Math.PI/2),roadM); m.position.set(cx,.012,cz); m.rotation.y=Math.atan2(g.b[0]-g.a[0],g.b[1]-g.a[1]); scene.add(m); }
+  const path=path20(); for(const g of path.seg){ const cx=(g.a[0]+g.b[0])/2, cz=(g.a[1]+g.b[1])/2; const m=new T.Mesh(new T.PlaneGeometry(7,g.l+7).rotateX(-Math.PI/2),roadM); const uv=m.geometry.attributes.uv;
+    for(let i=0;i<uv.count;i++) uv.setY(i,uv.getY(i)*Math.ceil((g.l+7)/7));
+    m.position.set(cx,.012,cz); m.rotation.y=Math.atan2(g.b[0]-g.a[0],g.b[1]-g.a[1]); scene.add(m); }
   // floresta
   const trunks=[], tops=[]; for(let i=0;i<900;i++){ const R=mulberry32(20000+i); const x=-130+R()*240, z=-220+R()*430; if(distToPath20(x,z)<9) continue; trunks.push([x,1,z,.3,2,.3,0]); const h=4+R()*5; tops.push([x,2+h/2,z,1.7,h,1.7,R()*3]); }
-  instanced(new T.CylinderGeometry(.5,.6,1,6),hm(0x2a1e14),trunks); instanced(new T.ConeGeometry(1,1,7),hm(0x2a3a34),tops); instanced(new T.ConeGeometry(1.02,1,7),new T.MeshLambertMaterial({color:0xe8ecf4,transparent:true,opacity:.5}),tops.map(t=>[t[0],t[1]+t[4]*.18,t[2],t[3]*.7,t[4]*.6,t[5]*.7,t[6]]));
+  plantForest(trunks,tops,true);
   // vila no meio do caminho
   for(const [x0,x1,z0,z1] of [[-52,-44,26,34],[-34,-26,6,12],[-38,-30,-6,0],[-76,-68,-6,2]]) house18(x0,x1,z0,z1,4,plaster,{roof:roofS});
   // ponte no fim
