@@ -54,4 +54,17 @@ function boot(){
   requestAnimationFrame(frame);
   window.__SDP={DIAG,PERF,RES,SIM,RES_SCALE,POST,MENU3D,LEVEL_ORDER,SECRET_ORDER,validateCheckpoint,readStoredCheckpoint,startMission:startPlaying,perf:()=>PERF.snapshot(),build:BUILD_ID,LEVELS,openBriefing,renderOps,get G(){return G;},W,APP,UI,startPlaying,resolveShot,settings,simStep,WEAPONS,camera,input,keys,goMenu,snapshot,openDoc,Enemy,makeHuman,MZ,get scene(){return scene;}};
 }
-boot();
+if(renderer){
+  boot();
+}else{
+  const notice=$('#boot');
+  notice.classList.add('graphics-error');
+  notice.setAttribute('role','alert');
+  const panel=document.createElement('section'), title=document.createElement('h1');
+  const help=document.createElement('p'), retry=document.createElement('button');
+  title.textContent='Não foi possível iniciar o vídeo 3D';
+  help.textContent='O jogo precisa de WebGL. Feche outras abas ou ative a aceleração gráfica nas configurações do navegador e reinicie-o. Se o problema continuar, tente outro navegador ou aparelho.';
+  retry.className='btn'; retry.textContent='Tentar novamente';
+  retry.addEventListener('click',()=>location.reload());
+  panel.append(title,help,retry); notice.replaceChildren(panel);
+}

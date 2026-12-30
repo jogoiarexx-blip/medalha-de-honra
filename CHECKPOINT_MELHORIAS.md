@@ -778,3 +778,9 @@ Base na main em `364848c`. Build `campanha-2026-12-30`.
 - Comparação do primeiro quadro por missão em 800 × 450, perfil Médio, arma visível, escala automática desativada e semente fixa. As chamadas de desenho diminuíram em todas as 27 operações. Soma de 27.361 para 13.367 (−51,1%). Triângulos de 7.179.369 para 7.051.974. Quantidades de sólidos e alvos preservadas por fase. Para reproduzir, execute `node qa/measure_opening.cjs` e repita com `QA_ROOT` apontando para a revisão anterior.
 - Testes adicionais em `qa/test_surfaces.cjs` e `qa/test_weapon_detail.cjs`. Use `QA_WEAPON_SHOTS=1` para registrar as capturas das armas.
 - Pendentes de validação em aparelho físico: FPS, memória em sessões prolongadas e percurso manual de todos os objetivos até a extração.
+
+### Inicialização de vídeo
+
+Na verificação pública de `728f54c`, o navegador remoto recebeu HTTP 200 e não conseguiu criar um contexto WebGL. O carregamento agora tenta a seleção padrão de GPU quando a preferência por alto desempenho é recusada. Se nem WebGL 1 estiver disponível, o jogo orienta o usuário e oferece nova tentativa. O navegador também suaviza a ampliação do canvas em resolução reduzida.
+
+`qa/test_webgl_start.cjs` passou em Chromium com três situações simuladas (sem contexto, recusa da preferência de GPU e WebGL 1). Teste das sete armas repetido com sucesso. O jogo ainda depende de WebGL.

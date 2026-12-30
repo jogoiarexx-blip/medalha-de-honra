@@ -5,8 +5,26 @@
    RENDERIZAÇÃO
    ========================================================= */
 const canvas=$('#view');
-const renderer=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
-renderer.autoClear=false; renderer.info.autoReset=false;
+function createGameRenderer(){
+  // Alguns drivers recusam a preferência por GPU dedicada. Repetir com a
+  // seleção do navegador antes de informar que não há contexto utilizável.
+  for(const powerPreference of ['high-performance','default']){
+    for(const type of ['webgl2','webgl','experimental-webgl']){
+      try{
+        const context=canvas.getContext(type,{alpha:false,antialias:false,powerPreference});
+        if(!context) continue;
+        const gameRenderer=new T.WebGLRenderer({canvas,context,antialias:false,powerPreference});
+        gameRenderer.autoClear=false;
+        gameRenderer.info.autoReset=false;
+        return gameRenderer;
+      }catch(error){
+        console.warn('Falha ao iniciar '+type,error);
+      }
+    }
+  }
+  return null;
+}
+const renderer=createGameRenderer();
 const scene=new T.Scene();
 const vmScene=new T.Scene();
 const camera=new T.PerspectiveCamera(75,1,.05,260); camera.rotation.order='YXZ';
@@ -18,7 +36,7 @@ function resize(){
   camera.aspect=w/h; camera.updateProjectionMatrix(); CAM_PROJ.fov=camera.fov; CAM_PROJ.aspect=camera.aspect;
   if(typeof POST!=='undefined'&&POST.ok) POST.setSize();
 }
-addEventListener('resize',resize);
+if(renderer) addEventListener('resize',resize);
 // A matriz de projeção só é refeita quando FOV ou proporção mudam de verdade (P1-09).
 const CAM_PROJ={fov:-1,aspect:-1};
 function setCameraFov(fov){ if(Math.abs(fov-CAM_PROJ.fov)>.004||camera.aspect!==CAM_PROJ.aspect){ camera.fov=fov; camera.updateProjectionMatrix(); CAM_PROJ.fov=fov; CAM_PROJ.aspect=camera.aspect; } }
@@ -89,7 +107,7 @@ function renderFrame(useVM,dt){
 /* ---------- texturas procedurais ---------- */
 function canvasTex(w,h,draw,meters){
   const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'); draw(g,w,h);
-  const t=new T.CanvasTexture(c); t.wrapS=t.wrapT=T.RepeatWrapping; t.magFilter=T.LinearFilter; t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  const t=new T.CanvasTexture(c); t.wrapS=t.wrapT=T.RepeatWrapping; t.magFilter=T.LinearFilter; t.anisotropy=renderer?Math.min(4,renderer.capabilities.getMaxAnisotropy()):1;
   if(meters) t.repeat.set(1/meters,1/meters);
   return t;
 }

@@ -12,7 +12,7 @@
 html,body{height:100%}
 body{margin:0;background:var(--night);color:var(--ink);font:16px/1.4 var(--f-ui);overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
 #app{position:fixed;inset:0;overflow:hidden;background:var(--night)}
-#view{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;outline:none}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:auto;outline:none}
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 
@@ -288,3 +288,9 @@ button{font:inherit;color:inherit}
 .cpnote{margin:0;max-width:46ch;padding:8px 12px;border-left:3px solid var(--alert,#cf4a31);background:rgba(10,14,17,.72);color:#e6dfcc;font:500 15px/1.4 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.02em}
 .cplink{appearance:none;background:none;border:0;padding:0;margin-left:4px;color:#e9aa40;font:inherit;text-decoration:underline;cursor:pointer}
 .cplink:hover,.cplink:focus-visible{color:#fff2c0;outline:none}
+
+#boot.graphics-error{z-index:1000;padding:clamp(14px,5vw,48px);overflow:auto;touch-action:pan-y;background:radial-gradient(ellipse at top,#24303a,#0a0e11 80%);font:18px/1.45 var(--f-ui);letter-spacing:.02em;color:var(--ink)}
+.graphics-error section{width:min(100%,490px);border-top:3px solid var(--amber);padding:20px;background:var(--night-2)}
+.graphics-error h1{font:600 clamp(23px,5vw,34px)/1.15 var(--f-display);margin:0}
+.graphics-error .btn{color:var(--amber);font-size:22px;padding-left:0}
+.graphics-error .btn::before{display:none}
