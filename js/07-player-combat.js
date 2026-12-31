@@ -181,6 +181,7 @@ function updatePlayer(dt){
   let wx=fx*mz+rx*mx, wz=fz*mz+rz*mx; const l=Math.hypot(wx,wz); if(l>1){ wx/=l; wz/=l; }
   const acc=1-Math.exp(-dt*(P.onGround?12:2));
   P.vx=lerp(P.vx,wx*speed,acc); P.vz=lerp(P.vz,wz*speed,acc);
+  const prevX=P.pos.x,prevZ=P.pos.z;
   P.pos.x+=P.vx*dt; P.pos.z+=P.vz*dt;
   if(input.jumpPressed && P.proneOn){ P.proneOn=false; if(settings.crouchToggle) P.crouchOn=true; }
   if(input.jumpPressed && P.onGround && P.crouch<.3){ P.vy=CFG.player.jump; P.onGround=false; }
@@ -190,8 +191,18 @@ function updatePlayer(dt){
   if(P.onGround&&P.vy<=0&&P.pos.y>gh&&P.pos.y-gh<.45) P.pos.y=gh;
   if(P.pos.y<=gh){ if(P.vy<-3.5) AudioSys.play('land'); if(P.vy<-8.6){ hurtPlayer((-P.vy-8.6)*15,P.pos.clone().add(V3(0,0,.01))); showHint('Queda feia. Use as escadas.'); } P.pos.y=gh; P.vy=0; P.onGround=true; } else if(P.pos.y>gh+.05) P.onGround=false;
   P.ys=(P.ys==null||!P.onGround||Math.abs(P.ys-P.pos.y)>1.2)?P.pos.y:lerp(P.ys,P.pos.y,1-Math.exp(-dt*16));
-  for(const a of G.actors){ if(a.dead) continue; const dx=P.pos.x-a.pos.x, dz=P.pos.z-a.pos.z, d=Math.hypot(dx,dz); if(d>0&&d<.64){ const k=(.64-d)/d; P.pos.x+=dx*k; P.pos.z+=dz*k; } }
-  const hs=Math.hypot(P.vx,P.vz); P.moving=hs>.4; P.sprinting=sprint&&hs>3.2;
+  for(const a of G.actors){
+    if(a.dead||a.hidden||a.gone||Math.abs(P.pos.y-a.pos.y)>=1.7)continue;
+    const dx=P.pos.x-a.pos.x, dz=P.pos.z-a.pos.z, d2=dx*dx+dz*dz;
+    if(d2>0&&d2<.64*.64){
+      const d=Math.sqrt(d2), k=Math.min(.27,.64-d)/d;
+      P.pos.x+=dx*k; P.pos.z+=dz*k;
+      resolveCircle(P.pos,CFG.player.radius,P.pos.y,P.pos.y+1.7);
+    }
+  }
+  // Encostar na parede não deve gerar passos, ruído de corrida ou balanço de câmera.
+  const hs=dt>0?Math.min(Math.hypot(P.vx,P.vz),Math.hypot(P.pos.x-prevX,P.pos.z-prevZ)/dt):0;
+  P.moving=hs>.4; P.sprinting=sprint&&hs>3.2;
   P.stepAcc+=hs*dt; if(P.stepAcc>(P.sprinting?1.9:1.4) && P.onGround){ P.stepAcc=0; AudioSys.surf=footSurf(P.pos); AudioSys.play('step',null,P.prone>.5?.22:P.crouch>.5?.4:P.sprinting?1.2:.8); emitNoise(P.pos,(P.prone>.5?.8:P.crouch>.5?1.6:P.sprinting?9:4.2)*(SURF_NOISE[AudioSys.surf]||1),'step',null); if(W.shards.length&&nearShards(P.pos)){ AudioSys.play('glass',null,.18); emitNoise(P.pos,P.crouch>.5?3.5:7,'step',null); } }
   P.bob+=hs*dt*2.2;
   P.light=Math.max(lightAt(P.pos.x,P.pos.z),P.lantern?.85:0,G.sl&&G.sl.lit?1:0); G.pebbleCD=Math.max(0,G.pebbleCD-dt);

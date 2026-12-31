@@ -1,12 +1,13 @@
 'use strict';
 // Uso: node qa/run_all.cjs            roda toda a suíte (estrutural + navegador)
-//      node qa/run_all.cjs --rapido   pula a matriz das 27 operações e a captura de desempenho
+//      node qa/run_all.cjs --rapido   pula a travessia, a matriz das 27 operações e a captura de desempenho
 // Gera qa-report/RESUMO.md com o que foi executado, o que passou e o que NÃO foi executado.
 const {spawnSync}=require('node:child_process'),fs=require('node:fs'),path=require('node:path');
 const ROOT=path.resolve(__dirname,'..'), quick=process.argv.includes('--rapido');
 const SUITE=[
   ['test_mission_routes.cjs','Navegador','Objetivos, retomada e saída das 27 operações'],
   ['test_checkpoint_21.cjs','Navegador','Checkpoint, reforços e objetivos da Prefeitura'],
+  ['test_field_navigation.cjs','Navegador','Colisões, passos e uso por toque'],
   ['test_field_actions.cjs','Navegador','Coordenação, efeitos e sons preparados'],
   ['test_touch_aim.cjs','Navegador','Toque, mira e tiro com dois dedos'],
   ['test_visibility.cjs','Isolado','Oclusão visual e sombras'],
@@ -52,13 +53,15 @@ const SUITE=[
   ['test_audio_states.cjs','Navegador','Estados de áudio'],
   ['test_ai_budget.cjs','Navegador','Orçamento da IA (10/25/40 inimigos)'],
   ['browser_pastor_diagnostico.cjs','Navegador','Pastor-alemão no menu e na S1 (regressão existente)'],
+  ['test_mission_routes.cjs','Navegador','Travessia com colisões de cenário e uso de portas','lento','--walk'],
   ['test_operation_progress.cjs','Navegador','Matriz por operação (27 fases)','lento'],
   ['test_performance_scene.cjs','Navegador','Captura de desempenho por cena','lento'],
 ];
 const rows=[]; let failed=0;
-for(const [file,kind,what,slow] of SUITE){
+for(const [script,kind,what,slow,...args] of SUITE){
+  const file=[script,...args].join(' ');
   if(quick&&slow){ rows.push({file,kind,what,status:'NÃO EXECUTADO',ms:0,line:'pulado com --rapido'}); console.log('--   '+file+' (pulado)'); continue; }
-  const t0=Date.now(); const r=spawnSync(process.execPath,[path.join(__dirname,file)],{cwd:ROOT,encoding:'utf8',timeout:20*60*1000,maxBuffer:64*1024*1024});
+  const t0=Date.now(); const r=spawnSync(process.execPath,[path.join(__dirname,script),...args],{cwd:ROOT,encoding:'utf8',timeout:20*60*1000,maxBuffer:64*1024*1024});
   const out=(r.stdout||'')+(r.stderr||''), ok=r.status===0; if(!ok) failed++;
   const lines=out.trim().split('\n'); const line=(lines.filter(l=>/^(PASSOU|FALHOU)/.test(l)).pop()||lines.pop()||'').slice(0,300);
   rows.push({file,kind,what,status:ok?'TESTE AUTOMÁTICO PASSOU':'FALHOU',ms:Date.now()-t0,line,detail:ok?'':lines.filter(l=>/^\s+-/.test(l)).slice(0,8).join('\n')});

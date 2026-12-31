@@ -246,8 +246,11 @@ function polishLevel(L){
 function makeMotes(n){ const g=new T.BufferGeometry(), p=new Float32Array(n*3), ph=new Float32Array(n); for(let i=0;i<n;i++){ p[i*3]=rnd(-9,9); p[i*3+1]=rnd(.2,4.5); p[i*3+2]=rnd(-9,9); ph[i]=Math.random()*6.28; } g.setAttribute('position',new T.BufferAttribute(p,3)); const m=new T.Points(g,new T.PointsMaterial({color:0xffe8c0,size:.025,transparent:true,opacity:.5,depthWrite:false,blending:T.AdditiveBlending})); m.frustumCulled=false; m.userData.ph=ph; scene.add(m); return m; }
 function motesTick(dt){ const M=G&&G.motes; if(!M) return; const a=M.geometry.attributes.position, p=a.array, ph=M.userData.ph, c=camera.position; for(let i=0,j=0;i<p.length;i+=3,j++){ p[i]+=Math.sin(simTime*.3+ph[j])*dt*.05; p[i+1]+=Math.sin(simTime*.21+ph[j]*1.7)*dt*.04; p[i+2]+=Math.cos(simTime*.27+ph[j])*dt*.05; } const ox=Math.round(c.x/6)*6, oz=Math.round(c.z/6)*6; M.position.set(ox,0,oz); a.needsUpdate=true; }
 function separateActor(a){
-  for(const b of G.actors){ if(b===a||b.dead) continue; const dx=a.pos.x-b.pos.x, dz=a.pos.z-b.pos.z, d2=dx*dx+dz*dz; if(d2>=.3844)continue; const d=Math.sqrt(d2); if(d>0){ const k=(.62-d)/d*.5; a.pos.x+=dx*k; a.pos.z+=dz*k; } }
-  const P=G.player.pos; const dx=a.pos.x-P.x, dz=a.pos.z-P.z, d=Math.hypot(dx,dz); if(d>0&&d<.66){ const k=(.66-d)/d; a.pos.x+=dx*k; a.pos.z+=dz*k; }
+  if(a.hidden||a.gone)return;
+  const startX=a.pos.x,startZ=a.pos.z;
+  for(const b of G.actors){ if(b===a||b.dead||b.hidden||b.gone||Math.abs(a.pos.y-b.pos.y)>=1.7) continue; const dx=a.pos.x-b.pos.x, dz=a.pos.z-b.pos.z, d2=dx*dx+dz*dz; if(d2>=.3844)continue; const d=Math.sqrt(d2); if(d>0){ const k=(.62-d)/d*.5; a.pos.x+=dx*k; a.pos.z+=dz*k; } }
+  const P=G.player.pos; const dx=a.pos.x-P.x, dz=a.pos.z-P.z, d=Math.hypot(dx,dz); if(d>0&&d<.66&&Math.abs(a.pos.y-P.y)<1.7){ const k=Math.min(.27,.66-d)/d; a.pos.x+=dx*k; a.pos.z+=dz*k; }
+  if(startX!==a.pos.x||startZ!==a.pos.z)resolveCircle(a.pos,.32,a.pos.y,a.pos.y+1.7);
 }
 
 /* ---------------- INIMIGO ---------------- */

@@ -398,3 +398,22 @@ button{font:inherit;color:inherit}
   .journal ul{font-size:14px}
   .journal h3{font-size:20px}
 }
+
+/* Interação em campo */
+.prompt{white-space:normal;text-wrap:balance;line-height:1.2;max-width:min(480px,88vw);width:max-content;
+  background:rgba(12,17,21,.9);border:1px solid #e3d4ac42;border-left:3px solid var(--amber);padding:6px 12px 6px 7px}
+.prompt .key{flex:none;color:var(--amber);border-color:#e9aa408c;padding-inline:7px}
+.prompt.locked{border-left-color:#b1a48b;color:#ded7cc}
+.prompt.locked .key{color:#ded7cc;border-color:#968e83}
+.prompt:not(.timed) .hold{display:none}
+#holdBar{width:100%;transform-origin:left;transform:scaleX(0)}
+.is-touch .tbtns button.available{background:#493515ed;border:2px solid #ffd47a;color:#ffe6ad}
+.is-touch .prompt{font-size:14px;max-width:84vw}
+.is-touch .prompt .key{font-size:13px}
+@media(orientation:landscape) and (max-height:600px){
+  .is-touch .prompt{top:auto;bottom:calc(50% + 25px);max-width:min(45vw,340px);font-size:13px;gap:6px;padding:4px 7px}
+  .is-touch .prompt .key{font-size:11px;padding-inline:4px}
+}
+@media(orientation:portrait){
+  .is-touch .prompt{top:auto;bottom:calc(50% + 28px)}
+}

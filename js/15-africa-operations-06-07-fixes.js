@@ -128,7 +128,11 @@ function buildLevel06(){
   addBlock(6.4,7.5,-19.6,-17.4,1.1,{mat:MAT.stove,surf:'metal',seg:1});
   // ---- torre de comando (keep) ----
   addWalk(8,19.8,-19.8,-8,4,{mat:M.adobe,top:M.tiles,seg:3});
-  stairSteps('x',9,1,-8,-6.4,3.8,19,M.tiles,M.adobe); stairParapet('x',9,1,-6.4,-6.25,3.8,19,M.adobe);
+  // O patamar permite girar para o vão sem precisar pular do penúltimo degrau.
+  addWalk(8.8,10.1,-8,-6.4,4,{mat:M.adobe,top:M.tiles,seg:1});
+  addBlock(8.8,10.1,-6.4,-6.25,4.9,{mat:M.adobe,seg:1});
+  stairSteps('x',10.1,1,-8,-6.4,3.8,19,M.tiles,M.adobe);
+  stairParapet('x',10.1,1,-6.4,-6.25,3.8,19,M.adobe);
   addBlock(8,8.8,-8.2,-8,.95,{y0:4,mat:M.adobe,surf:'stone',cover:true,seg:1}); addBlock(10,19.6,-8.2,-8,.95,{y0:4,mat:M.adobe,surf:'stone',cover:true,seg:1});
   const kw=(x0,x1,z0,z1)=>addBlock(x0,x1,z0,z1,3,{y0:4,mat:M.lime,surf:'stone',seg:1.5,top:M.lime});
   kw(8,19.8,-19.8,-19.6); kw(19.6,19.8,-19.6,-13); kw(8,8.2,-19.6,-13); kw(13.8,14,-19.6,-13);
@@ -171,7 +175,7 @@ function buildLevel06(){
   for(let x=-18.6;x<=18.6;x+=2.4) for(let z=-10;z<=18.6;z+=2.4) N.push({x,z});
   for(let x=-18.6;x<=6.6;x+=2) for(let z=-18.6;z<=-12;z+=2) N.push({x,z});
   for(let x=9.2;x<=19;x+=2) for(let z=-18.6;z<=-8.6;z+=2) N.push({x,z});
-  for(let k=1;k<19;k+=2) N.push({x:9+.36*k+.18,z:-7.2}); N.push({x:16.8,z:-7.2},{x:9.3,z:-8.8});
+  for(let k=1;k<19;k+=2) N.push({x:10.1+.36*k+.18,z:-7.2}); N.push({x:17.5,z:-7.2},{x:9.4,z:-7.2},{x:9.4,z:-8.8});
   for(let x=22.2;x<=43;x+=2.6) for(let z=-15;z<=15;z+=2.6) N.push({x,z});
   for(let x=22.4;x<=29.6;x+=2.4) for(let z=17.4;z<=45;z+=2.6) N.push({x,z});
   N.push({x:-22.8,z:0},{x:-18.6,z:0},{x:18.6,z:0},{x:22.2,z:0},{x:23.8,z:15.1},{x:23.8,z:17});

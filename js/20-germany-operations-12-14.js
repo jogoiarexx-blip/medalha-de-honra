@@ -446,8 +446,9 @@ function interact14(R){
   for(const S of R.sirens) if(S.boxPt) I.push({id:'siren'+S.i,pt:()=>S.boxPt,r:2,hold:()=>1.4,label:()=>S.on?'Cortar o cabo da sirene (segure)':null,use:()=>killSiren14(S,false)});
   I.push({id:'charge14',pt:()=>V3(17.4,.6,-10),r:2.6,hold:()=>G.diff==='veterano'?3.2:2.4,label:()=>F().armed14||F().bridgeDown?null:'Prender a carga nos pilares da ponte (segure)',
     use:()=>{ F().armed14=true; F().fuse14=G.diff==='recruta'?12:9; AudioSys.play('unlock'); pickupMsg('Carga armada — afaste-se da ponte'); G.radioMsg('ÉLISE','Pavio curto. Para trás!','warn'); cp14(); }});
+  I.push(doorInteract('hut14',V3(-29.1,1.2,58)));
   I.push({id:'house14',pt:()=>V3(-34,1.2,58),r:2.6,skip:true,label:()=>F().bridgeDown?'Fechar a porta e esperar o amanhecer':'Casa segura — a ponte ainda está de pé',
-    use:()=>{ if(!F().bridgeDown){ G.radioMsg('ÉLISE','Se o quartel continuar ligado à encosta, eles vasculham a floresta até chegar aqui. A ponte primeiro.','warn'); return; } complete('house'); if(obj('check14').state==='active') complete('check14'); missionComplete(); }});
+    use:()=>{ if(!F().bridgeDown){ G.radioMsg('ÉLISE','Se o quartel continuar ligado à encosta, eles vasculham a floresta até chegar aqui. A ponte primeiro.','warn'); return; } closeDoor(W.doors.hut14); complete('house'); if(obj('check14').state==='active') complete('check14'); missionComplete(); }});
 }
 function bridgeBoom14(){
   const F=G.flags, R=G.refs; F.bridgeDown=true; F.armed14=false; G.progress=null;

@@ -192,7 +192,17 @@ function buildLevel19(){
   { const x=-40; addBlock(x-2.4,x+2.4,-2,2,3.6,{mat:hm(0x3a4a5a),surf:'metal',seg:1}); addBlock(x-1.8,x+1.8,-1.4,1.4,1.2,{y0:3.6,mat:hm(0x2a3a4a),surf:'metal',seg:1}); const ram=addMesh(BOX(2.6,.6,2),MAT.darkMetal,x,2.8,0,'metal'); mach.push({id:'m0',x,z:0,nm:'a prensa hidráulica',ram}); }
   { const x=-14; for(const dz of [-4,4]) addBlock(x-3,x+3,dz-.8,dz+.8,1.1,{mat:hm(0x4a5a4a),surf:'metal',seg:1}); addBlock(x-1,x+1,-.6,.6,1.6,{mat:hm(0x4a5a4a),surf:'metal',seg:1}); mach.push({id:'m1',x,z:0,nm:'o torno de precisão'}); }
   { const x=14; addBlock(x-3,x+3,-1,1,.9,{mat:M.wood,surf:'wood',seg:1}); for(let k=-2;k<=2;k++){ const s=new T.Mesh(new T.SphereGeometry(.2,10,8),hm(0xb0a060)); s.position.set(x+k,1.1,0); scene.add(s); } mach.push({id:'m2',x,z:0,nm:'a bancada de giroscópios'}); }
-  for(const m of mach){ m.charge=addMesh(BOX(.4,.3,.25),hm(0x8a2a1a),m.x+(m.id==='m0'?2.5:m.id==='m1'?1.1:3.1),.9,m.z,null); m.charge.visible=false; }
+  // A placa e o ponto de uso ficam na face externa, fora do volume sólido.
+  for(const m of mach){
+    const face=m.x+({m0:2.4,m1:1,m2:3})[m.id];
+    const y=m.id==='m2'?.62:1;
+    if(G.levelId==='19'){
+      addMesh(BOX(.055,.44,.62),hm(0xc79b48),face+.032,y,m.z,null);
+      addMesh(BOX(.04,.32,.5),MAT.darkMetal,face+.075,y,m.z,null);
+    }
+    m.charge=addMesh(BOX(.23,.3,.4),hm(0x8a2a1a),face+.21,y,m.z,null);
+    m.charge.visible=false;
+  }
   // sala de controle
   addBlock(38,42,-8.6,-7.4,1.4,{mat:hm(0x3a3a34),surf:'metal',seg:1}); const panel=addMesh(BOX(3,.8,.05),new T.MeshBasicMaterial({color:0x2a3a2a}),40,1.6,-7.36,null); const knob=addMesh(BOX(.2,.4,.12),hm(0xa02a1a),40,1.4,-7.25,null);
   addBlock(36.4,38,4,8,.78,{mat:M.wood,surf:'wood',seg:1,cover:true}); for(let i=0;i<5;i++) addMesh(BOX(.3,.3,.05),new T.MeshBasicMaterial({color:i%2?0xffa040:0x3aff5a}),38.6+i*.6,2.2,-7.36,null);
@@ -226,7 +236,7 @@ function interact19(R){
   I.push({id:'panel19',pt:()=>V3(40,1.4,-7),r:2.2,hold:()=>1.2,label:()=>F().grillesUp?null:(F().key19?'Girar a chave e erguer as grades (segure)':'Painel trancado — a chave fica com o mestre de obras'),
     use:()=>{ if(!F().key19) return; F().grillesUp=true; R.knob.rotation.z=1.2; AudioSys.play('clank',V3(0,3,0),1.4); emitNoise(V3(40,1,-6),14,'lure',null); for(const id of R.grilles){ const d=W.doors[id]; d.state='CLOSED'; openDoor(d,null); }
       complete('panel19'); activate('mach19'); G.radioMsg('PAVEL','As grades sobem! Prensa na câmara 1, tornos na 2, giroscópios na 3.','tip'); cp19(); }});
-  R.mach.forEach(m=>I.push({id:'mach'+m.id,pt:()=>V3(m.x,1,m.z),r:3.4,hold:()=>2,label:()=>F().grillesUp&&!F()['c_'+m.id]?'Instalar carga em '+m.nm+' (segure)':null,use:()=>placeCharge19('c_'+m.id,m.charge)}));
+  R.mach.forEach(m=>I.push({id:'mach'+m.id,pt:()=>m.charge.position,r:2.6,hold:()=>2,label:()=>F().grillesUp&&!F()['c_'+m.id]?'Instalar carga em '+m.nm+' (segure)':null,use:()=>placeCharge19('c_'+m.id,m.charge)}));
   I.push({id:'depot19',pt:()=>V3(0,.9,15),r:2.6,hold:()=>2,label:()=>obj('depot19').state==='active'?'Instalar a última carga e acender o pavio (segure)':null,use:()=>{ R.depotCharge=R.depotCharge||addMesh(BOX(.4,.3,.25),hm(0x8a2a1a),0,.7,14.2,null); placeCharge19('c_depot',R.depotCharge); }});
   R.workers.forEach((a,i)=>I.push({id:'wk'+i,pt:()=>V3(a.pos.x,1.5,a.pos.z),r:2,skip:true,label:()=>F()['wk'+i]?null:'Avisar o trabalhador (“Raus! Bombe!”)',use:()=>{ F()['wk'+i]=true; F().wkN=(F().wkN||0)+1; AudioSys.play('cloth',a.pos,1); const o=obj('workers19'); o.text='Opcional: avise os trabalhadores antes das explosões ('+F().wkN+'/6)'; refreshObjectiveUI(); if(F().wkN>=6) complete('workers19'); }}));
   I.push({id:'evac19',pt:()=>V3(-55.5,1.2,15),r:2.8,skip:true,label:()=>obj('evac19').state==='active'?'Subir pelo poço de ventilação':null,use:()=>{ if(obj('evac19').state!=='active') return; if(!F().boom19) F().boom19=0.01; F().escaped=true; complete('evac19'); if(obj('workers19').state==='active') failObjective('workers19'); missionComplete(); }});
