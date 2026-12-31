@@ -447,7 +447,7 @@ function update17(dt){
   if(!F.i1&&G.introT>.8){ F.i1=true; G.radioMsg('HALE','Subimos pelo poço bem no meio do claustro. Duas metralhadoras nas galerias, cantos opostos. Os rapazes esperam lá embaixo.','tip'); }
   if(!F.i2&&G.introT>10){ F.i2=true; G.radioMsg('DICA','As metralhadoras cobrem o jardim: avance pelas galerias, atrás das colunas. G manda Hale esperar.','tip'); }
   const mgDead=['mg1','mg2'].filter(id=>{ const e=G.enemies.find(x=>x.id===id); return e&&e.dead; }).length;
-  if(obj('mgs').state==='active'){ const o=obj('mgs'); const t='Silencie as duas metralhadoras das galerias do claustro ('+mgDead+'/2)'; if(o.text!==t){ o.text=t; if(mgDead===1) o.marker={x:17.2,z:-17.2}; refreshObjectiveUI(); } if(mgDead>=2){ complete('mgs'); G.radioMsg('HALE','As duas metralhadoras caladas. Bom trabalho.'); check17(); cp17(); } }
+  if(obj('mgs').state==='active'){ const o=obj('mgs'); const t='Silencie as duas metralhadoras das galerias do claustro ('+mgDead+'/2)'; if(o.text!==t){ o.text=t; refreshObjectiveUI(); } if(mgDead===1&&!F.firstMg17){ F.firstMg17=true; cp17(); } if(mgDead>=2){ complete('mgs'); G.radioMsg('HALE','As duas metralhadoras caladas. Bom trabalho.'); check17(); cp17(); } }
   if(F.gateOpen&&F.gateT<3){ F.gateT+=dt; R.gate.position.y=Math.min(4.6,F.gateT*1.6); if(R.gate.position.y>2.2) R.gateS.active=false; }
   // embarque: ondas de inimigos e prisioneiros correndo
   if(F.gateOpen&&obj('hold17').state==='active'){

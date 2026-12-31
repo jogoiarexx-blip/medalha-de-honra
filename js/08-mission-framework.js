@@ -126,7 +126,14 @@ function complete(id,silent){
   o.state='done'; if(!silent){ AudioSys.play('objective'); refreshObjectiveUI(true); } return true;
 }
 function failObjective(id){ const o=obj(id); if(o&&o.state!=='done'&&o.state!=='failed'){ o.state='failed'; refreshObjectiveUI(true); } }
-function currentObjective(){ return G.objectives.find(o=>o.state==='active'&&!o.optional)||null; }
+// Caminhos alternativos dispensam o equipamento quando o alvo já foi destruído.
+function requiredObjective(o){
+  if(o.optional) return false;
+  if(G.levelId==='04'&&['pzf','quai'].includes(o.id)&&obj('tank').state==='done') return o.state==='done';
+  if(G.levelId==='07'&&o.id==='arsenal'&&G.flags.allWrecked) return o.state==='done';
+  return true;
+}
+function currentObjective(){ return G.objectives.find(o=>o.state==='active'&&requiredObjective(o))||null; }
 function addPickup(id,x,z,type,n,y=.1){
   const k=D().pickups;
   const mesh=new T.Mesh(BOX(type==='med'?.28:.24,type==='med'?.16:.14,type==='med'?.2:.16),type==='med'?hm(0xd8d0bc):hm(type==='smg'?0x3a4a34:type==='silenced'?0x2e2e3a:0x4a3a26)); mesh.position.set(x,y,z); scene.add(mesh);
@@ -193,7 +200,7 @@ function snapshot(){
     enemies:G.enemies.map(e=>({id:e.id,def:e.def?checkpointCopy(e.def):null,dead:e.dead,hp:e.hp,x:e.pos.x,z:e.pos.z,yaw:e.yaw,helmet:e.helmetState,helmetDur:e.helmetDur,cap:e.hasCap,weapon:e.hasWeapon,alert:e.alertLevel,lanternBroken:!!e.lanternBroken,ko:!!e.ko,asleep:!!e.asleep,wounds:e.wounds?{...e.wounds}:null,wf:e.woundFloor?{...e.woundFloor}:null})),
     taken:[...G.taken],docs:[...G.docs],stats:Object.assign({},G.stats),alarm:G.alarm,radioDead:G.radioDead,discovered:[...G.discovered]};
 }
-function checkpoint(){ if(!G||G.ending||G.player.dead) return; G.cp=snapshot(); writeCheckpoint(G.cp); }
+function checkpoint(){ if(!G||G.ending||G.player.dead) return; G.cp=snapshot(); G.savedLocally=writeCheckpoint(G.cp); G.hud.saveT=2.4; if(UI.isOpen('journal'))journalStatus(); }
 function applySave(stored){
   const s=checkpointCopy(stored);
   const P=G.player;
@@ -223,13 +230,24 @@ function applySave(stored){
     else if(e.alertLevel){ e.state='RETURN'; e.setPath(e.post.x,e.post.z); }
   }
   if(G.level.restore) G.level.restore(s);
+  for(const t of W.photo||[]) if(G.flags['photo_'+t.id]||(G.levelId==='07'&&G.flags.bookTaken&&t.id==='cipher')) t.taken=true;
   G.cp=stored;
 }
 
 /* ---------- conclusão / falha ---------- */
+// Estas operações concluem a última tarefa na própria interação de saída.
+// As demais já concluem cada tarefa nos seus eventos de missão.
+const EXTRACTION_GOAL={'01':'escape','02':'exit','03':'leave','04':'barge','05':'car',
+  '06':'escape','07':'escape','08':'board','09':'board','10':'escape','11':'cove','13':'exit'};
 function missionComplete(){
-  if(G.ending) return; G.ending=true;
-  AudioSys.play('objective'); MUS.stinger('win'); for(const o of G.objectives){ if(!o.optional&&o.state==='active') o.state='done'; if(o.optional&&o.autoDone&&o.state==='active') o.state='done'; }
+  if(G.ending||G.player.dead) return;
+  const exit=obj(EXTRACTION_GOAL[G.levelId]);
+  const pending=G.objectives.find(o=>requiredObjective(o)&&o.state!=='done'&&!(o===exit&&o.state==='active'));
+  if(pending){ showHint('Antes de sair · '+pending.text); refreshObjectiveUI(true); return; }
+  if(exit) complete(exit.id,true);
+  G.ending=true;
+  AudioSys.play('objective'); MUS.stinger('win');
+  for(const o of G.objectives) if(o.optional&&o.autoDone&&o.state==='active') o.state='done';
   if(G.level.outro) G.radioMsg(G.level.outro[0],G.level.outro[1]);
   $('#fade').classList.add('on');
   const g=G; setTimeout(()=>{ $('#fade').classList.remove('on'); if(G!==g||APP.state!=='PLAYING') return; clearCheckpoint(); showResults(); },1600);

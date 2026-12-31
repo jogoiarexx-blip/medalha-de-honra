@@ -86,7 +86,7 @@ canvas.addEventListener('mousedown',e=>{
 });
 addEventListener('mouseup',e=>{ if(e.button===0) input.fire=false; if(e.button===2&&!settings.adsToggle) input.ads=false; });
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('wheel',e=>{ if(playing()&&Math.abs(e.deltaY)>4) input.swapPressed=true; },{passive:true});
+addEventListener('wheel',e=>{ if(UI.isOpen('journal')){ if(APP.locked)$('#journal').scrollTop+=e.deltaY;return; } if(playing()&&Math.abs(e.deltaY)>4) input.swapPressed=true; },{passive:true});
 function aimGain(ads=.65){
   const p=G.player,t=clamp(p.adsT||0,0,1);
   const target=WEAPONS[p.cur]?.scope ? .195 : ads;
@@ -254,7 +254,7 @@ function toggleAlly(){
 const UI={
   stack:[], FREEZE:new Set(['pause','doc','options','help','cheats']),
   el(id){ return $('#'+(id==='doc'?'docView':id)); },
-  show(id){ if(this.FREEZE.has(id)) resetGameplayInput(); const el=this.el(id); if(el.classList.contains('screen')) for(const o of this.stack){ const oe=this.el(o); if(oe.classList.contains('screen')) oe.hidden=true; } el.hidden=false; this.stack=this.stack.filter(x=>x!==id); this.stack.push(id); const f=el.querySelector('button:not([hidden])'); if(f&&id!=='doc'&&id!=='journal') setTimeout(()=>f.focus({preventScroll:true}),30); },
+  show(id){ if(this.FREEZE.has(id)){ if(this.isOpen('journal'))this.hide('journal');resetGameplayInput(); } const el=this.el(id); if(el.classList.contains('screen')) for(const o of this.stack){ const oe=this.el(o); if(oe.classList.contains('screen')) oe.hidden=true; } el.hidden=false; this.stack=this.stack.filter(x=>x!==id); this.stack.push(id); const f=el.querySelector('button:not([hidden])'); if(f&&id!=='doc'&&id!=='journal') setTimeout(()=>f.focus({preventScroll:true}),30); },
   hide(id){ this.el(id).hidden=true; this.stack=this.stack.filter(x=>x!==id); },
   isOpen(id){ return this.stack.includes(id); },
   frozen(){ return this.stack.some(x=>this.FREEZE.has(x)); },
@@ -270,13 +270,35 @@ function openDoc(id){
   UI.show('doc'); input.fire=false; useLatch=true;
 }
 function closeDoc(){ $('#docView').hidden=true; UI.stack=UI.stack.filter(x=>x!=='doc'); useLatch=true; APP.docClosedAt=performance.now(); }
+function journalStatus(){
+  const {done,total}=objectiveProgress(), focus=currentObjective();
+  $('#jCount').textContent=done+' de '+total+' concluídos';
+  $('#jFill').style.width=(total?done*100/total:0)+'%';
+  const cp=G.cp;
+  $('#jSave').textContent=!cp?'Sem checkpoint':G.savedLocally===false?'Só nesta sessão':
+    'Checkpoint · '+Math.floor(cp.time/60)+':'+String(Math.floor(cp.time%60)).padStart(2,'0');
+  const list=$('#jObj');
+  list.replaceChildren();
+  for(const o of G.objectives){
+    if(o.state==='hidden'||(!o.optional&&!requiredObjective(o)))continue;
+    const li=document.createElement('li');
+    li.textContent=o.text+(o.state==='failed'?' — falhou':'');
+    li.className=(o===focus?'focus':o.state)+(o.optional?' opt':'');
+    list.appendChild(li);
+  }
+}
 function toggleJournal(){
   if(!G) return;
   if(UI.isOpen('journal')){ UI.hide('journal'); return; }
-  $('#jObj').innerHTML=''; for(const o of G.objectives){ if(o.state==='hidden') continue; const li=document.createElement('li'); li.textContent=o.text+(o.state==='failed'?' — falhou':''); li.className=(o.state==='done'?'done':o.state==='failed'?'failed':'')+(o.optional?' opt':''); $('#jObj').appendChild(li); }
+  $('#jOp').textContent='DIÁRIO DE CAMPO  /  '+G.level.op.toUpperCase();
+  $('#jTitle').textContent=G.level.name;
+  $('#jTip').textContent=APP.touch?'Toque em × para fechar · jogo em andamento':'Tab fecha · jogo em andamento';
+  $('#jClose').onclick=toggleJournal;
+  journalStatus();
   $('#jDocs').innerHTML=''; if(!G.docs.length){ const li=document.createElement('li'); li.textContent='Nenhum documento'; li.style.color='var(--dim)'; $('#jDocs').appendChild(li); }
-  for(const id of G.docs){ const li=document.createElement('li'); li.textContent=DOCS[id].title; $('#jDocs').appendChild(li); const p=document.createElement('li'); p.style.cssText='padding-left:22px;color:var(--dim);font-size:14px;white-space:pre-wrap'; p.textContent=DOCS[id].body.split('\n').slice(0,3).join('\n')+' …'; $('#jDocs').appendChild(p); }
-  UI.show('journal');
+  for(const id of G.docs){ const li=document.createElement('li'); li.textContent=DOCS[id].title; $('#jDocs').appendChild(li); const p=document.createElement('li'); p.style.cssText='padding-left:22px;color:var(--dim);font-size:14px;white-space:pre-wrap'; const lines=DOCS[id].body.trim().split('\n');
+    p.textContent=lines.slice(0,3).join('\n')+(lines.length>3?' …':''); if(p.textContent)$('#jDocs').appendChild(p); }
+  UI.show('journal'); $('#journal').scrollTop=0;
 }
 function openPause(){
   if(APP.state!=='PLAYING'||UI.isOpen('pause')) return;
@@ -304,8 +326,12 @@ const dmgArcs=[]; function showDamageArc(bearing){
   el.busy=true; el.bearing=bearing; el.el.style.opacity=1; setTimeout(()=>{ el.el.style.opacity=0; setTimeout(()=>el.busy=false,450); },500);
 }
 function refreshObjectiveUI(flash){
-  if(!G) return; const o=currentObjective(); const el=$('#objective');
-  el.innerHTML=''; if(o){ const s=document.createElement('small'); s.textContent='Objetivo'; el.appendChild(s); el.appendChild(document.createTextNode(o.text)); }
+  if(!G) return;
+  syncObjectiveGuide();
+  if(UI.isOpen('journal')) journalStatus();
+  const o=currentObjective(), el=$('#objective');
+  el.innerHTML=''; if(o){ const s=document.createElement('small'); const p=objectiveProgress();
+    s.textContent=(o.id===EXTRACTION_GOAL[G.levelId]?'Extração':'Objetivo')+' · '+Math.min(p.done+1,p.total)+'/'+p.total; el.appendChild(s); el.appendChild(document.createTextNode(o.text)); }
   el.hidden=!o; if(flash){ el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); G.hud.objT=5; }
 }
 const cmp=$('#compass').getContext('2d');
@@ -322,7 +348,11 @@ function drawCompass(){
   const o=currentObjective();
   if(o&&o.marker&&settings.hud!=='cinematic'&&(!o.needs||G.flags[o.needs])){ const b=Math.atan2(o.marker.x-P.pos.x,-(o.marker.z-P.pos.z)); let rel=angDiff(heading,b); const off=Math.abs(rel)>span; rel=clamp(rel,-span,span); const x=Wc/2+rel*k;
     c.fillStyle='#e9aa40'; c.beginPath(); if(off){ const s=Math.sign(rel); c.moveTo(x-s*2,6); c.lineTo(x-s*10,1); c.lineTo(x-s*10,11); } else { c.moveTo(x,2); c.lineTo(x+5,7); c.lineTo(x,12); c.lineTo(x-5,7); } c.fill();
-    if(!off){ const d=Math.hypot(o.marker.x-P.pos.x,o.marker.z-P.pos.z); c.font='500 11px "Barlow Condensed",sans-serif'; c.fillText(Math.round(d)+' m',x,43); } }
+    const d=Math.hypot(o.marker.x-P.pos.x,o.marker.z-P.pos.z);
+    c.font='600 14px "Barlow Condensed",sans-serif';
+    const distance=Math.round(d)+' m', tx=clamp(x,32,Wc-32);
+    c.fillStyle='#0a0e11db'; c.fillRect(tx-28,33,56,17);
+    c.fillStyle='#ffd278'; c.fillText(distance,tx,41); }
   for(const m of G.dmgMarks){ let rel=angDiff(heading,m.b); rel=clamp(rel,-span,span); const x=Wc/2+rel*k; c.fillStyle=`rgba(207,74,49,${Math.min(1,m.t)})`; c.fillRect(x-10,10,20,4); c.fillRect(x-10,32,20,4); }
   c.fillStyle='#e6dfcc'; c.fillRect(Wc/2-1,8,2,4);
 }
@@ -359,6 +389,14 @@ function updateHUD(dt){
   G.hud.healthT-=dt; G.hud.ammoT-=dt; G.hud.objT=(G.hud.objT||0)-dt;
   for(const m of G.dmgMarks) m.t-=dt; G.dmgMarks=G.dmgMarks.filter(m=>m.t>0);
   const inCombat=G.combatT>0, tab=UI.isOpen('journal');
+  const note=$('#saveNotice');
+  if(G.hud.saveT>0){
+    G.hud.saveT-=dt;
+    const message=G.savedLocally?'✓ Checkpoint salvo':'Progresso só nesta sessão';
+    if(note.textContent!==message)note.textContent=message;
+  }
+  const hideSave=!(G.hud.saveT>0)||preset==='cinematic'||tab;
+  if(note.hidden!==hideSave)note.hidden=hideSave;
   const showH=preset==='classic'||tab||(preset==='dynamic'&&(G.hud.healthT>0||inCombat||P.hp<35))||(preset==='cinematic'&&(P.hp<25));
   const showA=preset==='classic'||tab||(preset==='dynamic'&&(G.hud.ammoT>0||inCombat||P.wpn.state==='RELOAD'))||(preset==='cinematic'&&a.mag===0);
   $('#healthPanel').classList.toggle('is-faded',!showH); $('#ammoPanel').classList.toggle('is-faded',!showA);

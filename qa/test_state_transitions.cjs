@@ -47,7 +47,8 @@ withGame(async({page,logs})=>{
   const cont=await page.evaluate(()=>!document.querySelector('#bContinue').hidden); if(!cont) f.push('progresso perdido: Continuar não aparece após sair para o menu');
   await page.click('#bContinue'); await expect('continuar do menu',s=>s.app!=='PLAYING'||s.level!=='01'?'Continuar não retomou a missão':'');
   // conclusão → relatório → menu
-  await page.evaluate(()=>missionComplete()); await page.waitForFunction(()=>APP.state==='RESULTS',{timeout:15000}).catch(()=>{});
+  // O percurso por objetivo é exercitado separadamente em test_mission_routes.cjs.
+  await page.evaluate(()=>{ for(const o of G.objectives) if(!o.optional) o.state='done'; missionComplete(); }); await page.waitForFunction(()=>APP.state==='RESULTS',{timeout:15000}).catch(()=>{});
   await expect('relatório',s=>s.app!=='RESULTS'||!s.stack.includes('results')?'relatório não abriu':'');
   await page.click('#bResMenu'); await expect('menu final',s=>s.app!=='MENU'||!s.stack.includes('menu')?'não voltou ao menu':'');
   const end=await page.evaluate(()=>({cont:!document.querySelector('#bContinue').hidden,rec:document.querySelector('#recordLine').textContent,hud:document.querySelector('#hud').hidden}));

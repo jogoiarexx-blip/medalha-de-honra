@@ -203,13 +203,17 @@ function interact06(R){
   I.push({id:'stamp',pt:()=>V3(-17.3,.9,-16.2),r:2.2,hold:()=>2.4,sus:3,susWhy:'falsificacao',label:()=>F().stamped?null:'Carimbar um passe em branco (segure)',
     use:()=>{ F().stamped=true; G.cred=2; AudioSys.play('stamp'); pickupMsg('Passe vermelho (área restrita)'); complete('stamp'); activate('photo2'); activate('radio'); G.radioMsg('ÉLISE','Carimbo do comandante. Com isto a torre e o depósito estão abertos — enquanto ninguém olhar de perto.'); checkpoint(); }});
   I.push({id:'radio6',pt:()=>V3(17.4,5.1,-19.1),r:2.3,hold:()=>F().radioStage?3.4:2,sus:1.4,susWhy:'sabotagem',
-    label:()=>{ if(obj('radio').state!=='active') return null; return F().radioStage?'Transmitir as coordenadas do depósito em código (segure)':'Sintonizar 6.240 kHz — frequência do Farol (segure)'; },
-    use:()=>{ if(!F().radioStage){ F().radioStage=1; AudioSys.play('morse'); pickupMsg('Frequência do Farol'); return; } F().radioStage=2; F().morseT=3.2; complete('radio'); AudioSys.play('morse'); checkpoint(); }});
+    locked:()=>obj('photo1').state!=='done'||obj('photo2').state!=='done',
+    label:()=>{ if(obj('radio').state!=='active') return null;
+      if(obj('photo1').state!=='done') return 'Fotografe o quadro de horários antes de transmitir';
+      if(obj('photo2').state!=='done') return 'Fotografe o mapa das baterias antes de transmitir';
+      return F().radioStage?'Transmitir as coordenadas do depósito em código (segure)':'Sintonizar 6.240 kHz — frequência do Farol (segure)'; },
+    use:()=>{ if(obj('photo1').state!=='done'||obj('photo2').state!=='done') return; if(!F().radioStage){ F().radioStage=1; AudioSys.play('morse'); pickupMsg('Frequência do Farol'); return; } F().radioStage=2; F().morseT=3.2; complete('radio'); AudioSys.play('morse'); checkpoint(); }});
   R.flares.forEach((f,i)=>I.push({id:'flare'+i,pt:()=>V3(f.x,.5,f.z),r:2.2,hold:()=>1.4,sus:2.8,susWhy:'sabotagem',
     label:()=>obj('flares').state==='active'&&!F()['flare'+i]?'Acender o sinalizador (segure)':null,
     use:()=>{ F()['flare'+i]=true; F().flareN=(F().flareN||0)+1; AudioSys.play('flare',V3(f.x,.5,f.z)); emitNoise(V3(f.x,0,f.z),8,'lure',null); pickupMsg('Sinalizador '+F().flareN+'/3');
       const o=obj('flares'); if(F().flareN>=3){ complete('flares'); if(obj('cover').state==='active') complete('cover',true); activate('escape'); F().raidIn=Math.min(F().bombT||22,22); G.radioMsg('FAROL','“Tocha, vemos as três luzes. Saiam daí — bombas em vinte segundos.”','warn'); checkpoint(); }
-      else { const nxt=R.flares.findIndex((g,j)=>!F()['flare'+j]); if(nxt>=0){ o.marker={x:R.flares[nxt].x,z:R.flares[nxt].z}; refreshObjectiveUI(); } } }}));
+      else { const nxt=R.flares.findIndex((g,j)=>!F()['flare'+j]); if(nxt>=0){ o.marker={x:R.flares[nxt].x,z:R.flares[nxt].z}; refreshObjectiveUI(); checkpoint(); } } }}));
   I.push({id:'wire',pt:()=>V3(23.8,1.2,16.05),r:2.3,hold:()=>2,sus:1.6,susWhy:'sabotagem',label:()=>F().wireCut?null:'Cortar o arame (segure)',
     use:()=>{ F().wireCut=true; R.wire.active=false; for(const w of R.wireMesh) w.visible=false; AudioSys.play('cloth'); buildNav(); if(obj('escape').state==='active'){ const o=obj('escape'); o.marker={x:26,z:42}; refreshObjectiveUI(); } }});
   I.push({id:'truck',pt:()=>V3(26,1.6,42),r:3.2,skip:true,label:()=>obj('escape').state==='active'?'Subir no caminhão de Yasmina':'Yasmina: “Ainda não — a tocha precisa estar acesa.”',locked:()=>obj('escape').state!=='active',

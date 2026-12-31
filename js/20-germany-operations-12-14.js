@@ -139,9 +139,9 @@ function interact12(R){
   I.push({id:'radio12',pt:()=>V3(8.6,1.1,19.1),r:2.2,hold:()=>2.2,label:()=>F().radioDead?null:'Arrebentar o rádio do posto (segure)',
     use:()=>{ F().radioDead=true; G.radioDead=true; R.radio12.material=hm(0x1c1a18); AudioSys.play('glass',V3(8.6,1,19.1),.8); AudioSys.play('clank'); FX.burst(V3(8.6,1.2,19.1),10,0xffe0a0,3,.3,4); complete('radio'); if(!G.alarm) complete('warn'); G.radioMsg('ÉLISE','Rádio mudo. Se eles gritarem agora, o castelo não escuta.'); cp12(); }});
   I.push({id:'tools12',pt:()=>V3(42,.95,49.2),r:2.2,label:()=>F().tools?null:'Pegar o alicate corta-correntes',use:()=>{ F().tools=true; R.tools.visible=false; AudioSys.play('pickup'); pickupMsg('Alicate corta-correntes'); complete('tools'); activate('cable'); cp12(); }});
-  I.push({id:'chain12',pt:()=>V3(0,1,-36.3),r:2.2,hold:()=>1.6,label:()=>F().chainCut||obj('cable').state!=='active'?null:'Cortar a corrente da gôndola (segure)',use:()=>{ F().chainCut=true; R.gon.chain.visible=false; AudioSys.play('clank'); R.gonSolids[2].active=true; pickupMsg('Corrente cortada'); }});
-  I.push({id:'lever12',pt:()=>V3(4.5,1.5,-35.5),r:2.2,hold:()=>1.2,label:()=>{ if(F().riding||obj('cable').state!=='active') return null; return F().chainCut?'Acionar a alavanca e pular na gôndola':'Alavanca do teleférico — a gôndola está acorrentada'; },locked:()=>!F().chainCut,
-    use:()=>{ if(!F().chainCut) return; complete('cable'); activate('ride'); F().riding=true; F().rideT=0; R.lever.rotation.x=-.4; AudioSys.play('clank'); AudioSys.play('engine'); const P=G.player; P.pos.set(0,0,-38); P.vx=P.vz=P.vy=0; G.radioMsg('ÉLISE','Segure firme. Seiscentos metros de cabo no escuro.','warn'); emitNoise(V3(0,0,-38),18,'lure',null); }});
+  I.push({id:'chain12',pt:()=>V3(0,1,-36.3),r:2.2,hold:()=>1.6,label:()=>F().chainCut||obj('cable').state!=='active'?null:'Cortar a corrente da gôndola (segure)',use:()=>{ F().chainCut=true; R.gon.chain.visible=false; AudioSys.play('clank'); R.gonSolids[2].active=true; refreshObjectiveUI(); pickupMsg('Corrente cortada'); }});
+  I.push({id:'lever12',pt:()=>V3(4.5,1.5,-35.5),r:2.2,hold:()=>1.2,label:()=>{ if(F().riding||obj('cable').state!=='active') return null; if(obj('radio').state!=='done') return 'Destrua o rádio do posto antes de embarcar'; return F().chainCut?'Acionar a alavanca e pular na gôndola':'Alavanca do teleférico — a gôndola está acorrentada'; },locked:()=>!F().chainCut||obj('radio').state!=='done',
+    use:()=>{ if(!F().chainCut||obj('radio').state!=='done') return; complete('cable'); activate('ride'); F().riding=true; F().rideT=0; R.lever.rotation.x=-.4; AudioSys.play('clank'); AudioSys.play('engine'); const P=G.player; P.pos.set(0,0,-38); P.vx=P.vz=P.vy=0; G.radioMsg('ÉLISE','Segure firme. Seiscentos metros de cabo no escuro.','warn'); emitNoise(V3(0,0,-38),18,'lure',null); }});
 }
 function update12(dt){
   const P=G.player, F=G.flags, R=G.refs;
@@ -156,7 +156,7 @@ function update12(dt){
     if(k>=1){ F.arrived=true; G.progress=null; complete('ride'); missionComplete(); } }
 }
 function cp12(){ checkpoint(); }
-function restore12(s){ const F=G.flags, R=G.refs; if(F.tools) R.tools.visible=false; if(F.radioDead){ G.radioDead=true; R.radio12.material=hm(0x1c1a18); } if(F.chainCut) R.gon.chain.visible=false; F.riding=false; }
+function restore12(s){ const F=G.flags, R=G.refs; if(F.tools) R.tools.visible=false; if(F.radioDead){ G.radioDead=true; R.radio12.material=hm(0x1c1a18); } if(F.chainCut){ R.gon.chain.visible=false; R.gonSolids[2].active=true; } F.riding=false; }
 function drawMap12(g,w,h){
   g.fillStyle='#1e2430'; g.fillRect(0,0,w,h); g.fillStyle='#d8d0b8'; g.fillRect(4,4,w-8,h-8); const S=(w-8)/140, X=x=>4+(x+70)*S, Z=z=>4+(z+60)*S;
   g.fillStyle='#8a9a7a'; g.fillRect(X(-68),Z(-58),136*S,124*S); g.fillStyle='#b8a888'; g.fillRect(X(-68),Z(18),136*S,4*S); g.fillStyle='#6a5a4a'; g.fillRect(X(-68),Z(35),136*S,2*S); g.fillRect(X(-3),Z(-24),6*S,40*S);

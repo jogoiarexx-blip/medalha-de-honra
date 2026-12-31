@@ -74,7 +74,7 @@ withGame(async({page,logs})=>{
         await step('MORTE',()=>{ if(APP.state!=='FAILED') return {fail:'tela de fracasso não abriu (estado '+APP.state+')'}; if(document.querySelector('#failed').hidden) return {fail:'tela de fracasso oculta'};
           const id=G.levelId; document.querySelector('#bRetryAll').click(); if(APP.state!=='PLAYING'||G.levelId!==id||G.player.dead) return {fail:'"Recomeçar a missão" não devolveu o jogo'}; return {}; }); }
       // conclusão forçada → relatório → próxima
-      await step('TRANSICAO',()=>{ if(APP.state!=='PLAYING') startPlaying(null,G.levelId); missionComplete(); if(!G.ending) return {fail:'missionComplete não encerrou a fase'}; return {}; });
+      await step('TRANSICAO',()=>{ if(APP.state!=='PLAYING') startPlaying(null,G.levelId); for(const o of G.objectives) if(!o.optional) o.state='done'; missionComplete(); if(!G.ending) return {fail:'missionComplete não encerrou a fase'}; return {}; });
       if(row.TRANSICAO==='PASSOU'){ await page.waitForFunction(()=>APP.state==='RESULTS',{timeout:15000}).catch(()=>{});
         await step('TRANSICAO',()=>{ if(APP.state!=='RESULTS') return {fail:'relatório não abriu (estado '+APP.state+')'}; const L=G.level, ORD=L.secret?SECRET_ORDER:LEVEL_ORDER, nx=ORD[ORD.indexOf(G.levelId)+1];
           if(localStorage.getItem('sdp_checkpoint')) return {fail:'checkpoint não foi apagado ao concluir'};

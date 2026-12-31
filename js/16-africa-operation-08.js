@@ -189,8 +189,9 @@ function interact08(R){
     hold:()=>G.ally.downed?1.6:0,
     use:()=>{ const A=G.ally; if(A.downed){ A.revive(); return; } A.joined=true; A.mode='FOLLOW'; A.hidden=false; complete('yasmina'); activate('smoke'); if(!G.alarm&&obj('quietRescue').state==='active') complete('quietRescue');
       G.radioMsg('YASMINA','Élise! Achei que você estava no fundo do uádi. Me dá um fuzil — tirei um Carcano do guarda. Para onde?'); missionAfter(4800,()=>{ G.radioMsg('ÉLISE','Pista velha de Henchir Souar, a leste. O LRDG vem nos buscar. (G: Yasmina segue / espera)'); }); cp08(); }});
-  R.pots.forEach((p,i)=>I.push({id:'pot'+i,pt:()=>V3(p.x,.5,p.z),r:2.3,hold:()=>1.2,label:()=>obj('smoke').state==='active'&&!F()['pot'+i]?'Acender a lata de fumaça (segure)':null,
-    use:()=>{ F()['pot'+i]=true; F().potN=(F().potN||0)+1; AudioSys.play('flare',V3(p.x,.5,p.z)); pickupMsg('Fumaça '+F().potN+'/2'); syncSmoke08();
+  R.pots.forEach((p,i)=>I.push({id:'pot'+i,pt:()=>V3(p.x,.5,p.z),r:2.3,hold:()=>1.2,label:()=>obj('smoke').state==='active'&&!F()['pot'+i]?(obj('radio')?.state==='active'?'Chame a patrulha no rádio antes de sinalizar':'Acender a lata de fumaça (segure)'):null,
+    locked:()=>obj('radio')?.state==='active',
+    use:()=>{ if(obj('radio')?.state==='active') return; F()['pot'+i]=true; F().potN=(F().potN||0)+1; AudioSys.play('flare',V3(p.x,.5,p.z)); pickupMsg('Fumaça '+F().potN+'/2'); syncSmoke08();
       if(F().potN>=2){ complete('smoke'); activate('hold'); F().holdT=0; G.radioMsg('Y2 (LRDG)','“Vemos as duas fumaças. Aguentem firme — estamos chegando pelo leste.”','warn'); missionAfter(3000,()=>{ G.radioMsg('YASMINA','Caminhões na estrada do norte! Eles também viram a fumaça.','warn'); }); }
       cp08(); }}));
   I.push({id:'board',pt:()=>{ const v=R.lrdg[1]; return V3(v.x,1.6,v.z); },r:4,skip:true,

@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@600;800&family=Barlow+Condensed:wght@400;500;600&family=Special+Elite&display=swap">
-<link rel="stylesheet" href="css/game.css?v=066">
+<link rel="stylesheet" href="css/game.css?v=067">
 </head>
 <body>
 
@@ -22,8 +22,9 @@
     <div id="dmgLayer"></div>
     <div id="vignette"></div>
     <div class="hud-top">
-      <canvas id="compass" width="440" height="46" class="fadeable" aria-hidden="true"></canvas>
+      <canvas id="compass" width="440" height="51" class="fadeable" aria-hidden="true"></canvas>
       <div id="objective" class="objective fadeable"></div>
+      <div id="saveNotice" role="status" hidden></div>
       <div id="objProg" class="oprog" hidden><span id="objProgL"></span><i><b id="objProgB"></b></i></div>
     </div>
     <div id="alertChip" class="chip" hidden></div>
@@ -65,12 +66,15 @@
   </div>
 
   <div id="journal" class="journal" hidden>
-    <h3>Diário de campo</h3>
+    <header><small id="jOp"></small><button type="button" id="jClose" aria-label="Fechar diário">×</button></header>
+    <h3 id="jTitle">Diário de campo</h3>
+    <div class="jLine"><span id="jCount"></span><span id="jSave"></span></div>
+    <div class="jTrack"><i id="jFill"></i></div>
     <span class="lbl">Objetivos</span>
     <ul id="jObj"></ul>
     <span class="lbl">Documentos</span>
     <ul id="jDocs"></ul>
-    <span class="lbl" style="margin-top:6px">Tab fecha · o jogo continua</span>
+    <span class="lbl" id="jTip"></span>
   </div>
 
   <div id="docView" class="doc-wrap" hidden>
@@ -96,7 +100,7 @@
         <button class="btn" id="bExtras">Extras</button>
       </div>
       <p class="cpnote" id="cpNote" role="status" hidden><span id="cpNoteText"></span> <button type="button" class="cplink" id="bCpDiscard" hidden>Descartar checkpoint</button></p>
-      <p class="fine">Versão 0.66.0 · Projeto independente de espionagem na Segunda Guerra Mundial. <span id="recordLine"></span></p>
+      <p class="fine">Versão 0.67.0 · Projeto independente de espionagem na Segunda Guerra Mundial. <span id="recordLine"></span></p>
     </div>
   </section>
 
@@ -291,7 +295,7 @@
 <script src="js/vendor/GLTFLoader-r128.js"></script>
 <script src="js/modelos/soldado-meshy-dados.js"></script>
 <script src="js/00-core.js"></script>
-<script src="js/00a-diagnostics.js?v=066"></script>
+<script src="js/00a-diagnostics.js?v=067"></script>
 <script src="js/01-audio.js?v=066"></script>
 <script src="js/01b-field-sound.js?v=066"></script>
 <script src="js/01a-menu-track.js"></script>
@@ -307,21 +311,22 @@
 <script src="js/06a-squad.js?v=066"></script>
 <script src="js/07-player-combat.js?v=066"></script>
 <script src="js/07a-weapon-detail.js?v=066"></script>
-<script src="js/08-mission-framework.js?v=066"></script>
+<script src="js/08-mission-framework.js?v=067"></script>
 <script src="js/08a-save-guard.js"></script>
+<script src="js/08b-objective-guide.js?v=067"></script>
 <script src="js/09-paris-operations-01-03.js?v=066"></script>
 <script src="js/10-heavy-weapons.js?v=066"></script>
 <script src="js/11-paris-operation-04.js?v=cp03b-20261115"></script>
 <script src="js/12-combat-extensions.js"></script>
 <script src="js/13-africa-operation-05.js?v=066"></script>
 <script src="js/14-disguise.js"></script>
-<script src="js/15-africa-operations-06-07-fixes.js?v=vis-20261230"></script>
-<script src="js/16-africa-operation-08.js?v=campanha-20261230"></script>
-<script src="js/17-input-ui.js?v=066"></script>
+<script src="js/15-africa-operations-06-07-fixes.js?v=067"></script>
+<script src="js/16-africa-operation-08.js?v=067"></script>
+<script src="js/17-input-ui.js?v=067"></script>
 <script src="js/18-menu-system.js?v=066"></script>
-<script src="js/19-crete-operations-09-11.js?v=cp03g-20261116"></script>
-<script src="js/20-germany-operations-12-14.js?v=vis-20261230"></script>
-<script src="js/21-italy-operations-15-17.js"></script>
+<script src="js/19-crete-operations-09-11.js?v=067"></script>
+<script src="js/20-germany-operations-12-14.js?v=067"></script>
+<script src="js/21-italy-operations-15-17.js?v=067"></script>
 <script src="js/22-graufels-operations-18-20.js?v=campanha-20261230"></script>
 <script src="js/23-liberation-operations-21-24.js?v=066"></script>
 <script src="js/23a-paris-scenery.js?v=cp03a-20261114"></script>
@@ -331,7 +336,7 @@
 <script src="js/23e-depot-scenery.js?v=cp03e-20261115"></script>
 <script src="js/23f-bir-zitoun-scenery.js?v=cp03f-20261115"></script>
 <script src="js/23g-chania-scenery.js?v=cp03g-20261116"></script>
-<script src="js/24-secret-operations.js?v=cp01-20261114"></script>
+<script src="js/24-secret-operations.js?v=067"></script>
 <script src="js/24a-dog-meshy.js?v=detalhes-20261116"></script>
 <script src="js/25-boot.js?v=video-20261230"></script>
 

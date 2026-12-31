@@ -44,6 +44,21 @@ withGame(async({page,logs})=>{
     },name);
     await send('touchStart',[point]);await send('touchEnd',[]);
   };
+  await page.evaluate(()=>{checkpoint();updateHUD(.01);});
+  if(!await page.evaluate(()=>!$('#saveNotice').hidden&&G.savedLocally))f.push('aviso de checkpoint');
+  for(const [width,height] of [[360,800],[568,320],[844,390]]){
+    await page.setViewportSize({width,height});
+    await tap('journal');
+    const coords=await page.evaluate(()=>{
+      const r=$('#jClose').getBoundingClientRect(), j=$('#journal');
+      if(j.hidden||j.scrollWidth>j.clientWidth||j.getBoundingClientRect().bottom>innerHeight||
+        !$('#jObj li.focus')||!$('#jSave').textContent.includes('Checkpoint'))return null;
+      return {x:r.left+r.width/2,y:r.top+r.height/2,id:5};
+    });
+    if(!coords)throw Error('diário em '+width);
+    await send('touchStart',[coords]);await send('touchEnd',[]);
+    await page.waitForFunction(()=>$('#journal').hidden,null,{polling:30,timeout:2000});
+  }
   await tap('jump');
   if(!await page.evaluate(()=>{updatePlayer(1/60);edgeReset();return G.player.vy>0;}))f.push('salto');
   await page.evaluate(()=>{G.lastFireT=-10;G.player.sprinting=false;});

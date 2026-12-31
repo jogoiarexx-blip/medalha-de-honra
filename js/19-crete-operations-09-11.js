@@ -516,16 +516,18 @@ function evid10(id,txt){
   if(F.evN>=3&&o.state==='active'){ complete('evid'); G.radioMsg('ÉLISE','Provas suficientes: Berlin está esvaziando Cnossos pelo porto de Chania.'); }
   if(F.evN>=4) complete('allEvid'); refreshObjectiveUI(); cp10();
 }
+function ready10(){ return obj('evid').state==='done'&&obj('van').state==='done'; }
 function interact10(R){
   const I=W.interactables, F=()=>G.flags;
   I.push({id:'ledger',pt:()=>V3(-6.8,Y10+.9,-22.9),r:2.2,hold:()=>1,label:()=>F().ev_ledger?null:'Ler o livro-razão do Kunstschutz (segure)',use:()=>{ R.ledger.visible=false; openDoc('ledger10'); evid10('ledger','livro-razão do Kunstschutz'); }});
   I.push({id:'bull',pt:()=>V3(-10.8,Y10+1.2,-22.6),r:2.2,label:()=>F().ev_bull?null:'Pegar a cabeça de touro em pedra (peça roubada)',use:()=>{ R.bull.visible=false; AudioSys.play('pickup'); evid10('bull','cabeça de touro em pedra, minoica'); }});
   I.push({id:'van',pt:()=>V3(44.7,1.3,-5.6),r:2.3,hold:()=>G.diff==='veterano'?4.4:3.4,label:()=>F().vanDone?null:'Arrancar as válvulas do goniômetro (segure)',
     use:()=>{ F().vanDone=true; AudioSys.play('clank'); AudioSys.play('glass',V3(46,1.5,-4),.6); complete('van'); if(!G.alarm) complete('quietVan'); G.radioMsg('ÉLISE','Sem válvulas, esse furgão não acha rádio nenhum. Os andartes vão poder transmitir de novo.'); cp10(); }});
-  I.push({id:'charge10',pt:()=>V3(-22,Y10+.9,R.mags[4]),r:2.4,hold:()=>G.diff==='veterano'?4:3,label:()=>F().armed?null:'Armar a carga-relógio nos caixotes de munição (segure)',
-    use:()=>{ F().armed=true; F().boomLeft=G.diff==='recruta'?100:G.diff==='veterano'?60:80; complete('charge'); activate('escape'); AudioSys.play('unlock'); pickupMsg('Carga-relógio armada');
+  I.push({id:'charge10',pt:()=>V3(-22,Y10+.9,R.mags[4]),r:2.4,hold:()=>G.diff==='veterano'?4:3,label:()=>F().armed?null:obj('evid').state!=='done'?'Reúna três provas antes de armar a carga':obj('van').state!=='done'?'Sabote o furgão antes de armar a carga':'Armar a carga-relógio nos caixotes de munição (segure)',
+    locked:()=>!ready10(),
+    use:()=>{ if(!ready10()) return; F().armed=true; F().boomLeft=G.diff==='recruta'?100:G.diff==='veterano'?60:80; complete('charge'); activate('escape'); AudioSys.play('unlock'); pickupMsg('Carga-relógio armada');
       G.radioMsg('ÉLISE','Lápis de tempo quebrado. Tenho pouco mais de um minuto para sair dessa colina.','warn'); cp10(); }});
-  I.push({id:'manolis',pt:()=>V3(62,1.5,-46),r:3,skip:true,label:()=>obj('escape').state==='active'?(F().boomed?'Seguir Manolis pela ravina':'Manolis: “Espere a explosão, depois descemos.”'):null,locked:()=>!F().boomed,use:()=>{ if(F().boomed) missionComplete(); }});
+  I.push({id:'manolis',pt:()=>V3(62,1.5,-46),r:3,skip:true,label:()=>obj('escape').state==='active'?(F().boomed?'Seguir Manolis pela ravina':'Manolis: “Espere a explosão, depois descemos.”'):null,locked:()=>!F().boomed||!ready10(),use:()=>{ if(F().boomed) missionComplete(); }});
 }
 function photos10(){
   W.photo.push({id:'crates10',label:'Caixotes “Kunstschutz — Berlin”',pos:V3(14,1.2,35.4),normal:V3(0,0,-1),max:9,obj:null,size:1.4,msg:'Antiguidades encaixotadas para Berlim, com o carimbo do Kunstschutz.',after:()=>evid10('crates','foto dos caixotes para Berlim')});
@@ -703,7 +705,7 @@ function interact11(R){
     I.push({id:'gc'+g.i,pt:()=>V3(g.x,Y11+1.6,g.z+1.4),r:2.4,skip:true,hold:()=>G.diff==='veterano'?3.6:2.8,
       label:()=>g.state!=='OK'?null:(F().charges11>0?'Prender carga-relógio na culatra do canhão '+(g.i+1)+' (segure)':(G.player.nades>0?'Enfiar uma granada no cano do canhão '+(g.i+1)+' (segure)':'Canhão '+(g.i+1)+' — precisa de carga ou granada')),
       locked:()=>!(F().charges11>0||G.player.nades>0),
-      use:()=>{ if(g.state!=='OK') return; if(F().charges11>0){ F().charges11--; g.fuse=8; pickupMsg('Carga presa — 8 s'); } else if(G.player.nades>0){ G.player.nades--; g.fuse=3.2; pickupMsg('Granada no cano — 3 s'); } else return; g.state='ARMED'; AudioSys.play('unlock'); if(!G.alarm&&obj('quiet11').state==='active') complete('quiet11'); }});
+      use:()=>{ if(g.state!=='OK') return; if(F().charges11>0){ F().charges11--; g.fuse=8; pickupMsg('Carga presa — 8 s'); } else if(G.player.nades>0){ G.player.nades--; g.fuse=3.2; pickupMsg('Granada no cano — 3 s'); } else return; g.state='ARMED'; refreshObjectiveUI(); AudioSys.play('unlock'); if(!G.alarm&&obj('quiet11').state==='active') complete('quiet11'); }});
   });
   I.push({id:'dinghy',pt:()=>V3(52,.8,-30),r:3,skip:true,label:()=>{ if(obj('cove').state!=='active') return null; const A=G.ally; if(A&&!A.dead&&A.downed) return 'Manolis está caído — reanime-o'; return 'Embarcar no bote'; },
     locked:()=>{ const A=G.ally; return !!(A&&A.downed); }, use:()=>{ if(obj('cove').state==='active') missionComplete(); }});
@@ -723,8 +725,13 @@ function update11(dt){
   const cs=$('#convChip'); if(cs&&G.levelId==='11'){ cs.hidden=false; const sig=R.guns.map(g=>g.state).join()+'|'+F.charges11; if(cs.dataset.sig!==sig){ cs.dataset.sig=sig; const lb=cs.querySelector('.lbl'); if(lb&&lb.firstChild) lb.firstChild.nodeValue='Baterias · '; cs.className='disg conv'+(R.guns.every(g=>g.state==='DEAD')?' ok':''); $('#convState').textContent=R.guns.filter(g=>g.state!=='DEAD').length+' ativas'; $('#convRow').innerHTML=R.guns.map(g=>'<span class="trk '+(g.state==='DEAD'?'wreck':g.state==='ARMED'?'burn':'')+'">C'+(g.i+1)+'</span>').join(''); $('#convSub').textContent='Cargas: '+F.charges11+' · granadas: '+(P.nades||0); } }
   if(obj('cove').state==='active'&&!F.coveMsg&&P.pos.z<-12){ F.coveMsg=true; G.radioMsg('LANCHA','“Tocha, bote na praia. Dois minutos e vamos embora.”'); }
 }
-function cp11(){ checkpoint(); }
-function restore11(s){ const F=G.flags, R=G.refs; for(const g of R.guns) if(F['gun'+g.i]){ g.state='DEAD'; g.cradle.rotation.x=-.35; g.br.material=hm(0x1c1a18); g.stack.state='GONE'; if(g.stack.im) g.stack.im.visible=false; } F.mgSet=false; }
+function cp11(){
+  G.flags.fuses11=G.refs.guns.map(g=>g.state==='ARMED'?g.fuse:0);
+  checkpoint();
+}
+function restore11(s){ const F=G.flags, R=G.refs; for(const g of R.guns) if(!F['gun'+g.i]&&Number.isFinite(F.fuses11?.[g.i])&&F.fuses11[g.i]>0){
+    g.state='ARMED'; g.fuse=clamp(F.fuses11[g.i],.05,8);
+  }else if(F['gun'+g.i]){ g.state='DEAD'; g.cradle.rotation.x=-.35; g.br.material=hm(0x1c1a18); g.stack.state='GONE'; if(g.stack.im) g.stack.im.visible=false; } F.mgSet=false; }
 function drawMap11(g,w,h){
   g.fillStyle='#e8dcc0'; g.fillRect(0,0,w,h); const S=w/140, X=x=>(x+70)*S, Z=z=>(z+30)*S;
   g.fillStyle='#9ab8c8'; g.fillRect(0,0,w,Z(-24)); g.fillStyle='#d8c8a4'; g.fillRect(X(-66),Z(-10),130*S,72*S); g.fillStyle='#e0d0a8'; g.fillRect(X(42),Z(-34),20*S,24*S);
