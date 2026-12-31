@@ -4,7 +4,7 @@
 /* =========================================================
    INICIALIZAÇÃO
    ========================================================= */
-// A trilha é a original sintetizada em Web Audio, sem depender de MP3.
+// O primeiro gesto libera o áudio da trilha e dos efeitos.
 // Navegadores bloqueiam reprodução automática antes de um gesto do usuário.
 function unlockMedalhaAudio(){
   if(AudioSys.ctx && AudioSys.ctx.state==='running'){

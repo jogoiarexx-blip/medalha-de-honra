@@ -186,7 +186,7 @@ function startPlaying(save,levelId){
 }
 function syncOptions(){
   $('#oSens').value=settings.sens; $('#oFov').value=settings.fov; $('#oInvert').checked=settings.invertY; $('#oHud').value=settings.hud; $('#oHit').checked=settings.hitmarkers;
-  $('#oAds').checked=settings.adsToggle; $('#oCrouch').checked=settings.crouchToggle; $('#oBob').checked=settings.bob; $('#oShake').checked=settings.shake; $('#oHelmet').checked=settings.helmetSave; $('#oBlood').value=settings.blood; $('#oChars').value=settings.chars||'modelo'; $('#oBodies').value=settings.bodies||'somem'; $('#oQuality').value=settings.quality; $('#oVol').value=settings.volume; $('#oMus').value=settings.music; $('#oAutoRes').checked=settings.autoRes!==false;
+  $('#oAds').checked=settings.adsToggle; $('#oCrouch').checked=settings.crouchToggle; $('#oBob').checked=settings.bob; $('#oShake').checked=settings.shake; $('#oHelmet').checked=settings.helmetSave; $('#oBlood').value=settings.blood; $('#oChars').value=settings.chars||'modelo'; $('#oBodies').value=settings.bodies||'somem'; $('#oQuality').value=settings.quality; $('#oVol').value=settings.volume; $('#oMus').value=settings.music; $('#oScore').value=settings.score; $('#oAutoRes').checked=settings.autoRes!==false;
 }
 function bindOptions(){
   const on=(id,ev,fn)=>$(id).addEventListener(ev,fn);
@@ -198,6 +198,7 @@ function bindOptions(){
   on('#oQuality','change',e=>{settings.quality=e.target.value;RES_SCALE.reset();resize();saveSettings();});
   on('#oChars','change',e=>{settings.chars=e.target.value;saveSettings(); if(MENU3D.built) MENU3D.destroy(); });
   on('#oAutoRes','change',e=>{settings.autoRes=e.target.checked;saveSettings(); RES_SCALE.reset(); resize();});
+  on('#oScore','change',e=>{settings.score=e.target.value;saveSettings();AudioSys.update(0,G?.combatT>0?1:0,false);});
   on('#oVol','input',e=>{settings.volume=+e.target.value;AudioSys.applyVolume();saveSettings();}); on('#oMus','input',e=>{settings.music=+e.target.value;AudioSys.applyVolume();saveSettings();});
 }
 function setDiff(d){ settings.difficulty=d; saveSettings(); document.querySelectorAll('#diffSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.d===d))); $('#diffNote').textContent=DIFF[d].note; }

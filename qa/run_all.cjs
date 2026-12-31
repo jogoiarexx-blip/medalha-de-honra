@@ -51,6 +51,7 @@ const SUITE=[
   ['test_reloads_memory.cjs','Navegador','Memória de GPU em reinícios e trocas'],
   ['test_hardware_profiles.cjs','Navegador','Perfis gráficos, estilos, formatos de tela, toque'],
   ['test_audio_states.cjs','Navegador','Estados de áudio'],
+  ['test_score.cjs','Navegador','Trilha adaptativa, transições e recuperação de áudio'],
   ['test_ai_budget.cjs','Navegador','Orçamento da IA (10/25/40 inimigos)'],
   ['browser_pastor_diagnostico.cjs','Navegador','Pastor-alemão no menu e na S1 (regressão existente)'],
   ['test_mission_routes.cjs','Navegador','Travessia com colisões de cenário e uso de portas','lento','--walk'],

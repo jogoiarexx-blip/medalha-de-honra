@@ -25,10 +25,10 @@ const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
    CONFIGURAÇÃO E DADOS
    ========================================================= */
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const DEFAULT_SETTINGS={autoRes:true,sens:1,fov:75,invertY:false,hud:'dynamic',hitmarkers:true,adsToggle:false,crouchToggle:true,bob:!REDUCED,shake:!REDUCED,helmetSave:false,blood:'discreto',bodies:'somem',chars:'modelo',quality:'medio',volume:.8,music:.5,difficulty:'soldado'};
+const DEFAULT_SETTINGS={autoRes:true,sens:1,fov:75,invertY:false,hud:'dynamic',hitmarkers:true,adsToggle:false,crouchToggle:true,bob:!REDUCED,shake:!REDUCED,helmetSave:false,blood:'discreto',bodies:'somem',chars:'modelo',quality:'medio',volume:.8,music:.5,score:'orquestral',difficulty:'soldado'};
 const SETTINGS_FIRST_RUN=store.raw('sdp_settings')===null;
 // Ajustes gravados passam por conferência: valor fora do esperado volta ao padrão em vez de quebrar o jogo.
-const SETTINGS_ENUM={hud:['classic','dynamic','cinematic'],blood:['discreto','off'],bodies:['somem','ficam'],chars:['modelo','detalhado','classico'],quality:['baixo','medio','alto'],difficulty:['recruta','soldado','veterano']};
+const SETTINGS_ENUM={score:['orquestral','sintetizada'],hud:['classic','dynamic','cinematic'],blood:['discreto','off'],bodies:['somem','ficam'],chars:['modelo','detalhado','classico'],quality:['baixo','medio','alto'],difficulty:['recruta','soldado','veterano']};
 const SETTINGS_RANGE={sens:[.3,2.5],fov:[65,100],volume:[0,1],music:[0,1]};
 function sanitizeSettings(src){
   const out=Object.assign({},DEFAULT_SETTINGS), s=src&&typeof src==='object'&&!Array.isArray(src)?src:{};

@@ -12,8 +12,8 @@ Consulte [CHECKPOINT_MELHORIAS.md](CHECKPOINT_MELHORIAS.md) para a análise atua
 - `css/game.css`: estilos da interface, menus, HUD e acessibilidade.
 - `js/`: sistemas e campanhas divididos por responsabilidade, carregados em ordem numérica (`00a-diagnostics`, `02a-resource-scope` e `08a-save-guard` entram logo após os módulos que complementam).
 - `qa/`: testes automáticos (ver **Testes**).
-- `audio/menu-principal.mp3`: música nova do menu, otimizada para MP3 estéreo de 96 kbps (~1,8 MB).
-- `audio/trilha_sombras_de_paris.mp3`: amostra antiga, não reproduzida no menu. A trilha das missões continua sintetizada pelo jogo.
+- `audio/menu-principal.mp3` é o tema do menu em estéreo a 96 kbps.
+- `audio/infiltracao.mp3` e `audio/combate.mp3` são os temas das missões em estéreo a 80 kbps.
 - `assets/images/`: pasta para futuras texturas e artes.
 - `assets/models/`: pasta para futuros modelos GLB.
 - `js/modelos/soldado-meshy-dados.js`: o soldado 3D (modelo feito no Meshy) já otimizado para o jogo — carregado antes dos outros módulos.
@@ -122,12 +122,11 @@ Projeto independente inspirado em jogos históricos de espionagem. Para redistri
 
 ## Música original e ativação
 
-- **Menu principal:** reproduz em loop `audio/menu-principal.mp3` após um clique/toque/tecla. O menu deixa de tocar a melodia sintetizada por cima.
-- **Missões:** continuam usando MUS/Web Audio em `js/01-audio.js` (exploração, tensão e combate). Em caso de erro de carregamento, o menu usa o tema sintetizado anterior.
-- `js/01a-menu-track.js` conecta o MP3 ao controle de volume de música existente.
-- Clique em **Ativar trilha sonora** no menu ou interaja com uma tecla/click em qualquer opção para liberar o áudio após a primeira interação. Essa exigência vem dos navegadores.
-- Em **Opções**, ajuste **Volume da música** acima de zero. Se estiver no mudo, a trilha permanece silenciosa por preferência do jogador.
-- `audio/trilha_sombras_de_paris.mp3` é uma **amostra de referência** e não substitui a composição dinâmica.
+- Clique em **Ativar trilha sonora** ou interaja com o menu para liberar o áudio no navegador.
+- Em **Opções → Trilha sonora**, escolha **Orquestral** (padrão) ou **Sintetizada**. O navegador salva a preferência e o volume independente dos efeitos.
+- O tema do menu toca em streaming. Ao jogar com a trilha orquestral, a missão carrega os temas de infiltração e combate uma vez por página. O jogo reutiliza os dois buffers de áudio nas operações seguintes. O modo sintetizado usa o sequenciador regional e serve também de reserva se uma faixa falhar.
+- A música cresce quando os guardas desconfiam do jogador. Ao entrar em combate, os temas se alternam gradualmente. A infiltração volta do ponto em que parou. O volume diminui durante a pausa e as mensagens de rádio.
+- Execute `node qa/test_score.cjs` para verificar o sinal de áudio, as transições, a preferência salva e a recuperação diante de um MP3 inválido.
 - Todos os arquivos JavaScript e os áudios estão fora da pasta `assets/`. A pasta `assets/` contém somente imagens/modelos.
 
 Verifique o comportamento em um navegador com áudio: abrir menu, clicar Ativar trilha sonora, iniciar missão, aproximar-se de um inimigo e testar combate, volume e retorno ao menu.

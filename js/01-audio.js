@@ -11,9 +11,10 @@
 const MUS={ready:false,step:0,next:0,bpm:72,state:'menu',region:'paris',bar:0,
   init(){ const A=AudioSys, c=A.ctx; if(!c||this.ready) return; this.ready=true; this.c=c;
     const bus=(v)=>{ const g=c.createGain(); g.gain.value=v; g.connect(this.out); return g; };
-    this.out=c.createGain(); this.out.gain.value=9; this.out.connect(A.mus);
+    this.out=c.createGain(); this.out.gain.value=0;
+    this.cues=c.createGain();this.cues.gain.value=1.3;this.cues.connect(A.mus);
     // reverb leve própria da música
-    const conv=c.createConvolver(); conv.buffer=AudioSys.makeIR(2.6,2.2); const wet=c.createGain(); wet.gain.value=.32; conv.connect(wet); wet.connect(A.mus); this.verb=conv;
+    const conv=c.createConvolver(); conv.buffer=AudioSys.makeIR(2.6,2.2); const wet=c.createGain(); wet.gain.value=.14; conv.connect(wet); wet.connect(this.out); this.verb=conv;
     this.L={theme:bus(0),pad:bus(0),pulse:bus(0),tension:bus(0),combat:bus(0)}; for(const k in this.L) this.L[k].connect(conv);
     this.next=c.currentTime+.1; },
   // escalas e progressões por região (graus relativos a Ré)
@@ -25,7 +26,7 @@ const MUS={ready:false,step:0,next:0,bpm:72,state:'menu',region:'paris',bar:0,
   ALT:{desert:{2:1,3:4,14:13,15:16,'-10':-11},crete:{8:9,'-4':-3}},
   hz(semi,oct){ return 146.83*Math.pow(2,(semi+12*(oct||0))/12); },  // Ré3
   set(state,region){ if(region) this.region=region; if(state===this.state) return; const prev=this.state; this.state=state;
-    if(state==='combat'&&prev!=='combat') this.stinger('alarm'); },
+    if(state==='combat'&&prev!=='combat'&&Soundtrack.synthetic) this.stinger('alarm'); },
   on(k){ return (this.want[k]||0)>0||this.L[k].gain.value>.01; },
   mix(){ const s=this.state, t=this.c.currentTime; this.want=this.want||{}; const M=(k,v,tc)=>{ if(this.want[k]!==v){ this.want[k]=v; this.L[k].gain.setTargetAtTime(v,t,tc||1.2); } };
     M('theme',s==='menu'?.9:0); M('pad',s==='menu'?.5:s==='combat'?.35:.6); M('pulse',s==='explore'||s==='tension'?.55:0,1.5); M('tension',s==='tension'?.9:0,1); M('combat',s==='combat'?.95:0,s==='combat'?.25:2.5); },
@@ -50,7 +51,7 @@ const MUS={ready:false,step:0,next:0,bpm:72,state:'menu',region:'paris',bar:0,
   timp(bus,f,t,g){ this.note(bus,f,t,.05,{gain:g||.35,att:.003,rel:1.1,waves:[['sine',1,0],['sine',1.5,0]],slide:.85}); this.noiseHit(bus,t,{type:'lowpass',freq:220,gain:(g||.35)*.4,dur:.25}); },
   snare(bus,t,g){ this.noiseHit(bus,t,{type:'highpass',freq:1800,gain:g||.12,dur:.13}); this.note(bus,190,t,.02,{gain:(g||.12)*.5,att:.002,rel:.06,waves:[['triangle',1,0]]}); },
   kick(bus,t,g){ this.note(bus,60,t,.02,{gain:g||.3,att:.002,rel:.25,waves:[['sine',1,0]],slide:.6}); },
-  stinger(kind){ if(!this.ready) return; const t=this.c.currentTime+.02, b=this.out;
+  stinger(kind){ if(!this.ready) return; const t=this.c.currentTime+.02, b=this.cues;
     if(kind==='alarm'){ this.brass(b,[0,1,6],t,.5,.08); this.timp(b,this.hz(0,-2),t,.5); for(let i=0;i<6;i++) this.snare(b,t+.3+i*.06,.06+i*.012); }
     if(kind==='win'){ [[0,4,7],[5,9,12],[7,11,14],[12,16,19]].forEach((ch,i)=>this.brass(b,ch,t+i*.45,i===3?2.2:.42,.05)); this.timp(b,this.hz(0,-2),t+1.35,.4); }
     if(kind==='lose'){ this.pad(b,[0,3,6],t,2.5,.04); this.note(b,this.hz(0,-2),t,2,{gain:.15,att:.01,rel:1.8,waves:[['sawtooth',1,0]],lp:300}); } },
@@ -226,11 +227,11 @@ const AudioSys={
     this.ambOut=out;
     this.amb=nodes;
   },
-  startMusic(){ MUS.init(); },
+  startMusic(){ MUS.init(); Soundtrack.init(this.ctx,this.mus); },
   update(dt,combatTarget,tension){
     if(!this.ctx) return;
     this.combat=lerp(this.combat,combatTarget,1-Math.exp(-dt*(combatTarget>this.combat?3:.6)));
     { const id=G&&G.level?G.level.id:''; const reg=['05','06','07','08'].includes(id)?'desert':['09','10','11','15','16','17'].includes(id)?'crete':['12','13','14','18','19','20'].includes(id)?'alps':'paris';
-      const st=APP.state==='MENU'?'menu':(G&&G.ending)?'explore':combatTarget>0?'combat':tension?'tension':'explore'; MUS.set(st,APP.state==='MENU'?'paris':reg); MUS.update(dt); }
+      const st=APP.state==='MENU'?'menu':(G&&G.ending)?'explore':combatTarget>0?'combat':tension?'tension':'explore'; if(Soundtrack.update(st)){ MUS.set(st,APP.state==='MENU'?'paris':reg); MUS.update(dt); } }
   }
 };

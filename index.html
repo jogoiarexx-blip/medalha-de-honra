@@ -100,7 +100,7 @@
         <button class="btn" id="bExtras">Extras</button>
       </div>
       <p class="cpnote" id="cpNote" role="status" hidden><span id="cpNoteText"></span> <button type="button" class="cplink" id="bCpDiscard" hidden>Descartar checkpoint</button></p>
-      <p class="fine">Versão 0.68.0 · Projeto independente de espionagem na Segunda Guerra Mundial. <span id="recordLine"></span></p>
+      <p class="fine">Versão 0.69.0 · Projeto independente de espionagem na Segunda Guerra Mundial. <span id="recordLine"></span></p>
     </div>
   </section>
 
@@ -202,6 +202,7 @@
         <label for="oQuality">Qualidade gráfica <small style="display:block;font-size:12px;opacity:.75">Médio e Alto: luz por pixel, relevo, brilho e névoa. Vale na próxima missão.</small></label><select id="oQuality"><option value="baixo">Baixo</option><option value="medio">Médio</option><option value="alto">Alto</option></select>
         <label for="oAutoRes">Resolução adaptativa <small style="display:block;font-size:12px;opacity:.75">Reduz a resolução aos poucos quando o aparelho não sustenta o ritmo e volta quando há folga.</small></label><input id="oAutoRes" type="checkbox">
         <label for="oVol">Volume de efeitos</label><input id="oVol" type="range" min="0" max="1" step="0.05">
+        <label for="oScore">Trilha sonora</label><select id="oScore"><option value="orquestral">Orquestral</option><option value="sintetizada">Sintetizada</option></select>
         <label for="oMus">Volume da música</label><input id="oMus" type="range" min="0" max="1" step="0.05">
       </div>
       <div class="row-btns"><button class="dbtn" id="bOptBack">Voltar</button></div>
@@ -294,11 +295,11 @@
 <script src="js/vendor/three-r128.min.js"></script>
 <script src="js/vendor/GLTFLoader-r128.js"></script>
 <script src="js/modelos/soldado-meshy-dados.js"></script>
-<script src="js/00-core.js"></script>
-<script src="js/00a-diagnostics.js?v=068"></script>
-<script src="js/01-audio.js?v=066"></script>
+<script src="js/00-core.js?v=069"></script>
+<script src="js/00a-diagnostics.js?v=069"></script>
+<script src="js/01-audio.js?v=069"></script>
 <script src="js/01b-field-sound.js?v=066"></script>
-<script src="js/01a-menu-track.js"></script>
+<script src="js/01a-menu-track.js?v=069"></script>
 <script src="js/02-renderer.js?v=vis-20261230"></script>
 <script src="js/02a-resource-scope.js"></script>
 <script src="js/03-world.js?v=066"></script>
@@ -336,9 +337,9 @@
 <script src="js/23e-depot-scenery.js?v=cp03e-20261115"></script>
 <script src="js/23f-bir-zitoun-scenery.js?v=cp03f-20261115"></script>
 <script src="js/23g-chania-scenery.js?v=cp03g-20261116"></script>
-<script src="js/24-secret-operations.js?v=067"></script>
+<script src="js/24-secret-operations.js?v=069"></script>
 <script src="js/24a-dog-meshy.js?v=detalhes-20261116"></script>
-<script src="js/25-boot.js?v=video-20261230"></script>
+<script src="js/25-boot.js?v=069"></script>
 
 </body>
 </html>

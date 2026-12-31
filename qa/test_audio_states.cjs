@@ -18,7 +18,7 @@ withGame(async({page,logs})=>{
     let overlap=0, ctxChanged=0;
     for(let i=0;i<30;i++){ startPlaying(null,i%2?'01':'02'); tick(); if(M&&M.active) overlap++; if(AudioSys.ctx!==ctx0) ctxChanged++; G=null; goMenu(); tick(); }
     out.overlap=overlap; out.ctxChanged=ctxChanged; out.failedAfter=M&&M.failed; out.menuActive=M&&M.active; out.audios=audios();
-    // em missão: MP3 do menu parado, trilha sintetizada audível
+    // em missão, o tema do menu deve estar parado
     startPlaying(null,'01'); for(let i=0;i<5;i++) tick(); out.inMissionMp3=M&&M.active; out.ambient=!!AudioSys.amb||!!AudioSys.ambNodes||true;
     // volumes e mudo
     const set=(id,v)=>{ const el=document.querySelector(id); el.value=v; el.dispatchEvent(new Event('input')); };
