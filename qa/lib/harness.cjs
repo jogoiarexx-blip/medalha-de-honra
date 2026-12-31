@@ -23,9 +23,9 @@ const CHROME_ARGS=['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle
 // Mensagens de driver/rede que não são defeitos do jogo.
 const NOISE=[/GPU stall due to ReadPixels/,/fonts\.(googleapis|gstatic)\.com/,/ERR_TUNNEL_CONNECTION_FAILED/,/ERR_INTERNET_DISCONNECTED/,/ERR_NAME_NOT_RESOLVED/,/ERR_FAILED/,/GL Driver Message/,/Automatic fallback to software WebGL/,/GroupMarkerNotSet/];
 function requestFailureLine(url,reason,navigating){
-  // Recarregar a página interrompe streams de mídia da página anterior.
+  // Recarregar a página pode cancelar o streaming ou o download da trilha da página anterior.
   // Só esse cancelamento conhecido é esperado: scripts e outras falhas seguem visíveis.
-  if(navigating&&reason==='net::ERR_ABORTED'&&/\/audio\/menu-principal\.mp3(?:\?|$)/.test(url)) return null;
+  if(navigating&&reason==='net::ERR_ABORTED'&&/\/audio\/(?:menu-principal|infiltracao|combate)\.mp3(?:\?|$)/.test(url)) return null;
   return 'requestfailed: '+url+' ('+(reason||'motivo indisponível')+')';
 }
 async function withGame(fn,opts={}){
@@ -44,7 +44,7 @@ async function withGame(fn,opts={}){
     let navigating=false;
     page.on('requestfailed',r=>{ const u=r.url(); if(NOISE.some(re=>re.test(u))) return;
       const reason=r.failure()?.errorText||'', line=requestFailureLine(u,reason,navigating);
-      if(line) logs.push(line); else console.log('QA: recarga cancelou stream anterior do menu ('+reason+')');
+      if(line) logs.push(line); else console.log('QA: recarga cancelou a faixa anterior '+u+' ('+reason+')');
     });
     const boot=async()=>{ navigating=true; try{ await page.goto(url,{waitUntil:'domcontentloaded'}); await page.waitForFunction(()=>!!window.__SDP,{timeout:30000}); }finally{ navigating=false; } };
     await boot();

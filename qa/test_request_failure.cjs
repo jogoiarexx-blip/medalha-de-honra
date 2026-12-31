@@ -9,3 +9,12 @@ test('somente cancelamento explícito de música durante navegação é esperado
   assert.match(requestFailureLine('http://127.0.0.1:8000/js/17-input-ui.js','net::ERR_ABORTED',true),/requestfailed/);
   assert.match(requestFailureLine(music,'',true),/requestfailed/);
 });
+test('recarga cancela apenas as faixas conhecidas da missão',()=>{
+  for(const file of ['infiltracao','combate']){
+    const url='http://127.0.0.1:8000/audio/'+file+'.mp3?v=069';
+    assert.equal(requestFailureLine(url,'net::ERR_ABORTED',true),null);
+    assert.match(requestFailureLine(url,'net::ERR_ABORTED',false),/requestfailed/);
+    assert.match(requestFailureLine(url,'net::ERR_CONNECTION_RESET',true),/requestfailed/);
+  }
+  assert.match(requestFailureLine('http://127.0.0.1:8000/audio/outro.mp3','net::ERR_ABORTED',true),/requestfailed/);
+});
