@@ -78,7 +78,7 @@ function createVisibility(){
     // Um personagem fora da tela ainda pode projetar sombra dentro dela.
     if(stats.shadowRefresh){contacts(frustum);return;}
     active.length=0;
-    for(const wall of walls) if(wallStillFixed(wall)) active.push(wall);
+    for(const wall of walls) if(wallStillFixed(wall)&&solidWall(wall)) active.push(wall);
     for(const a of G.actors){
       const root=a.dogMesh||a.h.root;
       if(a.dead||a.downed||a.armored||!root.visible||root.parent!==scene||
@@ -89,7 +89,7 @@ function createVisibility(){
       if(skip) stats.outside++;
       else if(p.distanceToSquared(camera.position)>9){
         for(const s of active){
-          if(wallCoversActor(camera.position,p,s)&&solidWall(s)){
+          if(wallCoversActor(camera.position,p,s)){
             stats.covered++;skip=true;break;
           }
         }
