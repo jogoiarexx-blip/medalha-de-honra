@@ -60,7 +60,21 @@ const FX={parts:[],decals:[],tracers:[],flashes:[],pi:0,di:0,ti:0,fi:0,
     m.position.copy(p).addScaledVector(n,.012); m.lookAt(V3().copy(p).add(n)); m.rotation.z=Math.random()*6; m.scale.setScalar(rnd(.7,1.2));
   },
   tracer(a,b){ const t=this.tracers[this.ti=(this.ti+1)%this.tracers.length]; const pos=t.l.geometry.attributes.position; pos.setXYZ(0,a.x,a.y,a.z); pos.setXYZ(1,b.x,b.y,b.z); pos.needsUpdate=true; t.l.geometry.computeBoundingSphere(); t.t=.07; t.l.visible=true; t.l.material.opacity=.75; },
-  puff(p,n,color,size,life,vel,alpha=.35){ if(!MAT_HQ&&n>1) n=1; for(let i=0;i<n;i++){ const q=this.sprites[this.si=(this.si+1)%this.sprites.length]; q.sp.visible=true; q.sp.position.copy(p).add(V3(rnd(-.05,.05),rnd(-.03,.05),rnd(-.05,.05))); q.sp.material.color.setHex(color); q.a=alpha*rnd(.7,1); q.sp.material.opacity=q.a; q.size=size*rnd(.8,1.3); q.sp.scale.setScalar(q.size); q.v.copy(vel||V3()).add(V3(rnd(-.15,.15),rnd(0,.2),rnd(-.15,.15))); q.life=0; q.max=life*rnd(.8,1.2); } },
+  puff(p,n,color,size,life,vel,alpha=.35){
+    if(!MAT_HQ&&n>1)n=1;
+    for(let i=0;i<n;i++){
+      const q=this.sprites[this.si=(this.si+1)%this.sprites.length];
+      q.sp.visible=true;
+      q.sp.position.set(p.x+rnd(-.05,.05),p.y+rnd(-.03,.05),p.z+rnd(-.05,.05));
+      q.sp.material.color.setHex(color);
+      q.sp.material.rotation=0;
+      q.a=alpha*rnd(.7,1);q.sp.material.opacity=q.a;
+      q.size=size*rnd(.8,1.3);q.sp.scale.setScalar(q.size);
+      q.v.set(rnd(-.15,.15),rnd(0,.2),rnd(-.15,.15));
+      if(vel)q.v.add(vel);
+      q.life=0;q.max=life*rnd(.8,1.2);
+    }
+  },
   casing(p,v){ const c=this.casings[this.ci=(this.ci+1)%this.casings.length]; c.m.visible=true; c.m.position.copy(p); c.v.copy(v); c.av.set(rnd(-20,20),rnd(-20,20),rnd(-20,20)); c.life=0; c.b=0; },
   flash(p){
     if(G&&camera.position.distanceToSquared(p)<225){
@@ -82,7 +96,8 @@ const FX={parts:[],decals:[],tracers:[],flashes:[],pi:0,di:0,ti:0,fi:0,
     }
     for(const t of this.tracers){ if(t.t>0){ t.t-=dt; t.l.visible=t.t>0; t.l.material.opacity=Math.max(0,t.t/.07*.75); } }
     for(const f of this.flashes){ if(f.t>0){ f.t-=dt; if(f.t<=0) f.m.visible=false; } }
-    for(const q of this.sprites){ if(!q.sp.visible) continue; q.life+=dt; const t=q.life/q.max; if(t>=1){ q.sp.visible=false; continue; } q.sp.position.addScaledVector(q.v,dt); q.v.multiplyScalar(Math.exp(-1.35*dt));
+    const drag=Math.exp(-1.35*dt);
+    for(const q of this.sprites){ if(!q.sp.visible) continue; q.life+=dt; const t=q.life/q.max; if(t>=1){ q.sp.visible=false; continue; } q.sp.position.addScaledVector(q.v,dt); q.v.multiplyScalar(drag);
       if(q.max>1.2){
         q.v.y+=dt*.44;q.sp.position.x+=dt*(.27+.12*Math.sin(q.life*3));q.sp.material.rotation+=dt*.23;
       }
@@ -148,5 +163,7 @@ function updateProps(dt){
       else if(p.kind==='weapon'){ const e=new T.Euler(0,Math.random()*6.28,Math.PI/2,'YXZ'); p.settle={q:new T.Quaternion().setFromEuler(e),y:m.position.y<.5?.04:m.position.y,t:0}; }
     }
   }
-  W.props=W.props.filter(p=>!p.removed);
+  let count=0;
+  for(const p of W.props)if(!p.removed)W.props[count++]=p;
+  W.props.length=count;
 }
