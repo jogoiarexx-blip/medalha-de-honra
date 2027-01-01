@@ -9,7 +9,7 @@
            da simulação e tempo de simulação descartado.
    Os números só existem depois de medidos; nada aqui é estimado.
    ========================================================= */
-const BUILD_ID='0.69.0';
+const BUILD_ID='0.70.0';
 const DIAG={
   log:[], seen:new Map(), max:40, errors:0,
   report(code,msg,err){
@@ -51,6 +51,7 @@ const PERF={
     const st=this.stats(), r=typeof renderer!=='undefined'?renderer:null;
     return Object.assign(st,{droppedSimMs:this.droppedSimMs,droppedEvents:this.droppedEvents,simSteps:this.simSteps,simMsAvg:this.frames?this.simMs/this.frames:0,simMsMax:this.simMsMax,renderMsAvg:this.frames?this.renderMs/this.frames:0,longFrames:this.longFrames,
       calls:r?r.info.render.calls:0,triangles:r?r.info.render.triangles:0,geometries:r?r.info.memory.geometries:0,textures:r?r.info.memory.textures:0,programs:r&&r.info.programs?r.info.programs.length:0,
+      visibility:typeof G!=='undefined'&&G&&G.visibilityStats?{...G.visibilityStats}:null,
       resScale:typeof RES_SCALE!=='undefined'?RES_SCALE.scale:1,quality:settings.quality,build:BUILD_ID});
   },
 };

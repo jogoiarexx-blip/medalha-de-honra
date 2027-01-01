@@ -1,7 +1,7 @@
 'use strict';
 
-// Apenas lotes decorativos fixos. As matrizes de colisão e a floresta,
-// que já tem sua própria lista dinâmica, não entram nesta seleção.
+// A seleção afeta apenas o desenho de lotes fixos. A floresta já tem
+// sua própria lista dinâmica e fica fora desta seleção.
 function staticBatches(){
   const groups=[], matrix=new T.Matrix4();
   for(const m of scene.children){
@@ -15,19 +15,61 @@ function staticBatches(){
       const b=geo.boundingBox.clone().applyMatrix4(matrix).expandByScalar(.08);
       bounds.union(b);cells.push(b);
     }
-    groups.push({m,bounds,cells,original:m.instanceMatrix.array.slice(),last:m.instanceMatrix.version,
+    // O Three.js lê a mesma BufferAttribute no render e nos raycasts.
+    // Mantém um vetor compacto separado para o desenho e restaura os
+    // índices completos ao sair, inclusive se o render lançar uma exceção.
+    // Em lotes grandes, testa primeiro setores de 6 m. Não reordena
+    // instâncias transparentes e não cria caixas durante a partida.
+    const sectors=[],owner=[];
+    if(cells.length>=48){
+      const grid=new Map(),center=new T.Vector3();
+      for(const cell of cells){
+        cell.getCenter(center);
+        const key=Math.floor(center.x/6)+','+Math.floor(center.y/6)+','+Math.floor(center.z/6);
+        let sector=grid.get(key);
+        if(!sector){
+          sector={bounds:new T.Box3(),state:0};
+          sectors.push(sector);grid.set(key,sector);
+        }
+        sector.bounds.union(cell);
+        owner.push(sector);
+      }
+    }
+    const original=m.instanceMatrix.array;
+    groups.push({m,bounds,cells,sectors,owner,original,compact:original.slice(),last:m.instanceMatrix.version,
+      full:true,
       previous:Int32Array.from(cells,(_,i)=>i)});
   }
-  return function select(frustum,full){
+  const changed=[];
+  function select(frustum,full,covered,stats){
     for(const group of groups){
       const {m,cells,bounds,previous,original}=group;
       if(m.parent!==scene||group.last!==m.instanceMatrix.version)continue;
       if(m.position.lengthSq()||m.quaternion.w!==1||m.scale.x!==1||m.scale.y!==1||m.scale.z!==1)continue;
-      const dst=m.instanceMatrix.array;
+      if(m.count!==cells.length||m.instanceMatrix.array!==original)continue;
+      if(full&&group.full)continue;
+      changed.push(group);
+      const dst=m.instanceMatrix.array=group.compact;
       if(!full&&!frustum.intersectsBox(bounds)){m.count=0;continue;}
+      if(!full&&covered&&covered(bounds)){stats.decor+=cells.length;m.count=0;continue;}
+
+      if(!full){
+        for(const sector of group.sectors){
+          sector.state=!frustum.intersectsBox(sector.bounds)?1:
+            covered&&covered(sector.bounds)?2:0;
+        }
+      }
       let n=0,dirty=false;
       for(let i=0;i<cells.length;i++){
-        if(!full&&cells.length>=6&&!frustum.intersectsBox(cells[i]))continue;
+        if(!full){
+          const sector=group.owner[i];
+          if(sector&&sector.state){
+            if(sector.state===2)stats.decor++;
+            continue;
+          }
+          if(!frustum.intersectsBox(cells[i]))continue;
+          if(covered&&covered(cells[i])){stats.decor++;continue;}
+        }
         if(previous[n]!==i){
           for(let k=0;k<16;k++)dst[n*16+k]=original[i*16+k];
           previous[n]=i;dirty=true;
@@ -40,8 +82,17 @@ function staticBatches(){
         group.last=m.instanceMatrix.version;
       }
       m.count=n;
+      group.full=n===cells.length;
     }
+  }
+  select.restore=()=>{
+    for(const {m,original,cells} of changed){
+      m.instanceMatrix.array=original;
+      m.count=cells.length;
+    }
+    changed.length=0;
   };
+  return select;
 }
 
 // Uma única passagem para todas as sombras de contato. Não cria mapas de

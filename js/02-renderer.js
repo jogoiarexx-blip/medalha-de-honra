@@ -32,7 +32,11 @@ scene.add(camera);
 function resize(){
   const w=canvas.clientWidth||innerWidth, h=canvas.clientHeight||innerHeight;
   const q=QUALITY[settings.quality]||QUALITY.medio;
-  renderer.setPixelRatio(q.pr()*RES_SCALE.scale); renderer.setSize(w,h,false);
+  // setPixelRatio já chama setSize no r128. Redimensionar duas vezes
+  // descarta o buffer recém-alocado em cada ajuste da resolução.
+  const ratio=q.pr()*RES_SCALE.scale;
+  if(renderer.getPixelRatio()!==ratio||canvas.width!==Math.floor(w*ratio)||
+     canvas.height!==Math.floor(h*ratio))renderer.setDrawingBufferSize(w,h,ratio);
   camera.aspect=w/h; camera.updateProjectionMatrix(); CAM_PROJ.fov=camera.fov; CAM_PROJ.aspect=camera.aspect;
   if(typeof POST!=='undefined'&&POST.ok) POST.setSize();
 }
@@ -74,6 +78,7 @@ const POST={ok:false,
   },
   setSize(){
     if(!this.ok) return; const v=new T.Vector2(); renderer.getDrawingBufferSize(v); const w=Math.max(2,v.x|0), h=Math.max(2,v.y|0);
+    if(this.rt&&this.rt.width===w&&this.rt.height===h)return;
     const mk=(a,b,depth)=>new T.WebGLRenderTarget(a,b,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:depth});
     for(const k of ['rt','bA','bB']) if(this[k]) this[k].dispose();
     this.rt=mk(w,h,true); this.bw=Math.max(2,w>>2); this.bh=Math.max(2,h>>2); this.bA=mk(this.bw,this.bh,false); this.bB=mk(this.bw,this.bh,false);

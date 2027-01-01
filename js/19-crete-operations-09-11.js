@@ -199,6 +199,50 @@ function dockEdgeStrip09(x,z,len,rot,mat,width=.98,height=.16){
   return curb;
 }
 
+// As peças rígidas dos barcos não são alvos individuais. Agrupar por
+// material mantém texturas, normais e o recorte por barco no passe do sol.
+function batchBoat09(root){
+  const groups=new Map();
+  for(const mesh of root.children){
+    const mat=mesh.material,g=mesh.geometry;
+    if(!mesh.isMesh||mesh.children.length||!mat||mat.transparent||Array.isArray(mat)||
+       !g.attributes.normal||!g.attributes.uv||g.attributes.color)continue;
+    if(!groups.has(mat))groups.set(mat,[]);
+    groups.get(mat).push(mesh);
+  }
+  const v=new T.Vector3(),normal=new T.Matrix3();
+  for(const [mat,list] of groups){
+    if(list.length<2)continue;
+    let vertices=0,indices=0;
+    for(const {geometry:g} of list){
+      vertices+=g.attributes.position.count;
+      indices+=(g.index||g.attributes.position).count;
+    }
+    const pos=new Float32Array(vertices*3),norm=new Float32Array(vertices*3);
+    const uv=new Float32Array(vertices*2),idx=new Uint16Array(indices);
+    if(vertices>65535)continue;
+    let offset=0,cursor=0;
+    for(const mesh of list){
+      mesh.updateMatrix();normal.getNormalMatrix(mesh.matrix);
+      const {attributes:a,index}=mesh.geometry;
+      for(let i=0;i<a.position.count;i++){
+        v.fromBufferAttribute(a.position,i).applyMatrix4(mesh.matrix).toArray(pos,3*(offset+i));
+        v.fromBufferAttribute(a.normal,i).applyNormalMatrix(normal).toArray(norm,3*(offset+i));
+      }
+      uv.set(a.uv.array,2*offset);
+      const count=(index||a.position).count;
+      for(let i=0;i<count;i++)idx[cursor++]=offset+(index?index.getX(i):i);
+      offset+=a.position.count;
+      root.remove(mesh);
+    }
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.BufferAttribute(pos,3));
+    g.setAttribute('normal',new T.BufferAttribute(norm,3));
+    g.setAttribute('uv',new T.BufferAttribute(uv,2));
+    g.setIndex(new T.BufferAttribute(idx,1));
+    root.add(new T.Mesh(g,mat));
+  }
+}
 function buildLevel09(){
   M5=mats05(); M6=mats06(); M9=mats09(); const M=M9;
   scene.background=new T.Color(0xc8dcec); scene.fog=new T.FogExp2(0xc8d8e4,.006);
@@ -229,10 +273,10 @@ function buildLevel09(){
   bulb('H1',35,3.15,-48,6); W.lamps[W.lamps.length-1].base=.6; W.lamps[W.lamps.length-1].light.intensity=.6;
   // Lancha torpedeira e quatro barcos de pesca (sem blocos com aspecto de rochas).
   // Posições mantidas para preservar a foto opcional da S-Boot e os caminhos do porto.
-  harborBoat09(46.4,-48,0,M.hull,M,true);
+  batchBoat09(harborBoat09(46.4,-48,0,M.hull,M,true));
   for(const [i,x,z,r,m] of [[0,-56,-37,.2,M.hullB],[1,-40,-38,-.3,M.hullW],
                             [2,-20,-37.4,.1,M.hullB],[3,8,-38,.4,M.hullW]]){
-    harborBoat09(x,z,r,m,M,false,i);
+    batchBoat09(harborBoat09(x,z,r,m,M,false,i));
   }
   // ---- casario ----
   const house=(x0,x1,z0,z1,h,mat,sh)=>{ addBlock(x0,x1,z0,z1,h,{mat,surf:'stone',top:M.tile,seg:3,cover:false}); const R=mulberry32(Math.round(x0*13+z0*7));
