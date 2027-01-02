@@ -97,3 +97,54 @@ test('cilindro do aliado acompanha agachamento e pisos abaixo do zero',()=>{
     assert.equal(f.ctx.G.ally.damage,want,JSON.stringify({floor,crouch,y}));
   }
 });
+
+test('lote de alvos descarta trajetórias distantes e volta ao teste exato ao mover',()=>{
+  const {ctx,run}=fixture();
+  const src=read('js/03c-field-detail.js');
+  vm.runInContext(src.slice(0,src.indexOf('function contactLayer')),ctx);
+  const group=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial(),2);
+  group.userData.fixedSet=true;
+  const transform=new T.Matrix4();
+  group.setMatrixAt(0,transform.makeTranslation(10,0,-8));
+  group.setMatrixAt(1,transform.makeTranslation(12,0,-8));
+  ctx.scene.add(group);ctx.W.shootables.push(group);
+  let tests=0;
+  const exact=group.raycast;
+  group.raycast=function(ray,hits){tests++;exact.call(this,ray,hits);};
+  run('prepareShotBounds();staticBatches()');
+  const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,0,-1));
+  assert.equal(ray.intersectObject(group).length,0);assert.equal(tests,0);
+  group.position.x=-12;group.updateMatrixWorld();
+  assert.equal(ray.intersectObject(group)[0].instanceId,1);
+  group.position.x=0;group.updateMatrixWorld();
+  group.setMatrixAt(0,transform.makeTranslation(0,0,-5));group.instanceMatrix.needsUpdate=true;
+  assert.equal(ray.intersectObject(group)[0].distance,4.5);
+});
+
+test('explosões reutilizam luzes e malhas sem misturar granadas simultâneas',()=>{
+  const {ctx,run}=fixture(),src=read('js/10-heavy-weapons.js');
+  Object.assign(ctx,{MAT_HQ:true,nadeAwareness(){},hm:()=>new T.MeshLambertMaterial(),BOX:(...s)=>new T.BoxGeometry(...s)});
+  Object.assign(ctx.W,{nades:[],props:[],lamps:[],rockets:[]});
+  Object.assign(ctx.G,{level:{},levelId:'06',combatT:0});
+  Object.assign(ctx.G.player,{weapons:['pzf'],nades:2,shake:0,suppress:0});
+  vm.runInContext(src.slice(src.indexOf('const NADE='),src.indexOf('function nadeAwareness(')),ctx);
+  vm.runInContext(src.slice(src.indexOf('function prepareScorchMarks('),src.indexOf('function fireRocket(')),ctx);
+  run('prepareCombatEffects()');
+  const lights=()=>ctx.scene.children.filter(m=>m.isPointLight);
+  const initial=lights();
+  const launch=()=>run("spawnNade(V3(0,2,0),V3(1,0,0),'player','player')");
+  const first=launch(),second=launch();
+  assert.notEqual(first.mesh,second.mesh);
+  assert.equal(first.mesh.children[0].geometry,second.mesh.children[0].geometry);
+  first.fuse=0;run('updateNades(.016)');
+  assert.equal(ctx.W.nades.length,1);assert.equal(ctx.W.nades[0],second);
+  const third=launch();
+  assert.equal(first.mesh,third.mesh);assert.notEqual(first,third);
+  assert.equal(third.mesh.quaternion.w,1);assert.ok(!third.exploded&&third.fuse>0);
+  for(let i=0;i<3;i++)assert.equal(ctx.fireLightAt(i,i,0),initial[i+1]);
+  assert.equal(ctx.fireLightAt(3,0,0),null);
+  assert.deepEqual(lights(),initial);
+  second.fuse=third.fuse=0;run('updateNades(.016);updateNades(1)');
+  assert.equal(ctx.W.nades.length,0);assert.equal(ctx.G.boomLight.intensity,0);
+  assert.equal(ctx.G.projectiles.get('player').length,2);
+});

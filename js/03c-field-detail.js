@@ -40,6 +40,20 @@ function staticBatches(){
       full:true,
       previous:Int32Array.from(cells,(_,i)=>i)});
   }
+  // No r128 o raycast de um lote testa todas as instâncias. Reutiliza a
+  // caixa do lote completo e delega ao motor se o lote tiver mudado.
+  const targets=new Set(W.shootables),identity=new T.Matrix4();
+  for(const group of groups){
+    const {m,bounds,original,cells}=group;
+    if(!targets.has(m))continue;
+    const exact=m.raycast;
+    m.raycast=function(caster,hits){
+      if(this.instanceMatrix.array===original&&this.count===cells.length&&
+         this.instanceMatrix.version===group.last&&this.matrixWorld.equals(identity)&&
+         !caster.ray.intersectsBox(bounds))return;
+      exact.call(this,caster,hits);
+    };
+  }
   const changed=[];
   function select(frustum,full,covered,stats){
     for(const group of groups){

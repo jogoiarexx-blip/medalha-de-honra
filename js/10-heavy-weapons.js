@@ -18,15 +18,65 @@ function buildVM04(B,M){
   const muzzle=new T.Object3D(); muzzle.position.set(0,0,-.6); g.add(muzzle);
   VM.models.pzf={g,mag,muzzle,hip:V3(.16,-.12,-.42),ads:V3(0,-.088,-.44),magHome:mag.position.clone()};
 }
+// Cada missão mantém os modelos já usados na cena para que RES.sweep
+// libere seus recursos ao sair. Só a malha é reciclada: o estado físico
+// e as referências de IA da granada anterior permanecem independentes.
+function prepareCombatEffects(){
+  G.projectiles=new Map();
+  G.boomLight=new T.PointLight(0xffb060,0,24,2);
+  scene.add(G.boomLight);
+  G.boomT=0;
+  // Evita mudar a contagem de luzes (e a variante dos shaders) durante
+  // as explosões em cadeia do ataque aéreo e do depósito.
+  G.fireLights=[];
+  if(G.levelId==='06'||G.levelId==='15'){
+    for(let i=0;i<3;i++){
+      const light=new T.PointLight(0xff8a3a,0,18,1.6);
+      scene.add(light);G.fireLights.push(light);
+    }
+  }
+  prepareScorchMarks();
+  if(G.player.nades||G.level.grenades)takeProjectile(G.level.nadeKind||'player').visible=false;
+  if(G.enemies.some(e=>e.nades>0))takeProjectile('enemy').visible=false;
+  if(G.player.weapons.includes('pzf'))takeProjectile('rocket').visible=false;
+}
+function fireLightAt(index,x,z){
+  const light=G.fireLights[index];
+  if(!light)return null;
+  light.position.set(x,2,z);light.intensity=2;
+  return light;
+}
+function takeProjectile(kind){
+  let pool=G.projectiles.get(kind);
+  if(!pool){
+    pool=[];
+    G.projectiles.set(kind,pool);
+  }
+  let mesh=pool.find(m=>!m.visible);
+  if(!mesh){
+    if(pool.length)mesh=pool[0].clone();
+    else mesh=kind==='rocket'?rocketMesh():nadeMesh(kind);
+    pool.push(mesh);
+    scene.add(mesh);
+  }
+  mesh.quaternion.identity();
+  mesh.visible=true;
+  return mesh;
+}
+function rocketMesh(){
+  const m=new T.Group(); const body=new T.Mesh(new T.CylinderGeometry(.03,.03,.5,8),hm(0x3a3d2e)); body.rotation.x=Math.PI/2; m.add(body);
+  const head=new T.Mesh(new T.SphereGeometry(.075,10,8),hm(0x50553e)); head.scale.z=1.6; head.position.z=.3; m.add(head);
+  return m;
+}
 function nadeMesh(kind){
   const g=new T.Group();
   if(kind==='player'){ const b=new T.Mesh(new T.SphereGeometry(.05,8,6),hm(0x4a4f38)); b.scale.y=1.25; g.add(b); const lv=new T.Mesh(BOX(.015,.07,.02),hm(0x2a2a2a)); lv.position.set(.045,.02,0); g.add(lv); }
   else if(kind==='molotov'){ const b=new T.Mesh(new T.CylinderGeometry(.045,.05,.2,8),new T.MeshLambertMaterial({color:0x4a6a3a,transparent:true,opacity:.85})); g.add(b); const r=new T.Mesh(BOX(.03,.08,.03),new T.MeshBasicMaterial({color:0xffa040})); r.position.y=.13; g.add(r); }
   else { const hd=new T.Mesh(new T.CylinderGeometry(.04,.04,.09,8),hm(0x3d443a)); g.add(hd); const hn=new T.Mesh(new T.CylinderGeometry(.016,.016,.3,6),hm(0x6a5034)); hn.position.y=-.19; g.add(hn); }
-  scene.add(g); return g;
+  return g;
 }
 function spawnNade(pos,vel,kind,owner){
-  const m=nadeMesh(kind); m.position.copy(pos);
+  const m=takeProjectile(kind); m.position.copy(pos);
   const n={mesh:m,vel:vel.clone(),ang:V3(rnd(-9,9),rnd(-6,6),rnd(-9,9)),kind,owner,fuse:NADE[kind].fuse,age:0,exploded:false,bounces:0,radius:kind==='player'?.06:.07,resting:false,scanT:0};
   W.nades.push(n); return n;
 }
@@ -69,10 +119,12 @@ function updateNades(dt){
     if(n.exploded) continue; n.age+=dt; n.fuse-=dt;
     if(!n.resting) stepBody(n,dt);
     if(n.kind==='molotov'&&n.age>.08&&(n.touch||n.bounces>0)) n.fuse=0;
-    if(n.fuse<=0){ n.exploded=true; if(n.mesh.parent) n.mesh.parent.remove(n.mesh); const N=NADE[n.kind]; const mp=n.mesh.position.clone(); explode(mp,{r:N.r,dmgE:N.dmgE,dmgP:N.dmgP,src:n.owner==='player'?'player':'enemy',kind:n.kind==='molotov'?'molotov':'nade'}); if(n.kind==='molotov'&&typeof molotovFire==='function'){ AudioSys.play('glass',mp,1.2); molotovFire(mp); } continue; }
+    if(n.fuse<=0){ n.exploded=true; n.mesh.visible=false; const N=NADE[n.kind]; const mp=n.mesh.position.clone(); explode(mp,{r:N.r,dmgE:N.dmgE,dmgP:N.dmgP,src:n.owner==='player'?'player':'enemy',kind:n.kind==='molotov'?'molotov':'nade'}); if(n.kind==='molotov'&&typeof molotovFire==='function'){ AudioSys.play('glass',mp,1.2); molotovFire(mp); } continue; }
     nadeAwareness(n,dt);
   }
-  W.nades=W.nades.filter(n=>!n.exploded);
+  let count=0;
+  for(const n of W.nades)if(!n.exploded)W.nades[count++]=n;
+  W.nades.length=count;
 }
 function nadeAwareness(n,dt){
   n.scanT-=dt; if(n.scanT>0) return; n.scanT=.1;
@@ -128,8 +180,15 @@ Enemy.prototype.nadeThink=function(){
   this.yaw=Math.atan2(dx,dz); this.react.aR-=1.8; this.reactionT=Math.max(this.reactionT,.8); this.shotCD=Math.max(this.shotCD,1);
   AudioSys.play('shout',this.pos); spawnNade(o,vel,'enemy',this);
 };
+function prepareScorchMarks(){
+  G.scorch=[];G.scorchI=0;
+  const geo=new T.CircleGeometry(1,14).rotateX(-Math.PI/2);
+  const mat=new T.MeshBasicMaterial({color:0x0b0907,transparent:true,opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3});
+  for(let i=0;i<12;i++){
+    const m=new T.Mesh(geo,mat);m.visible=false;scene.add(m);G.scorch.push(m);
+  }
+}
 function scorchMark(pos,r){
-  if(!G.scorch){ G.scorch=[]; G.scorchI=0; const geo=new T.CircleGeometry(1,14); geo.rotateX(-Math.PI/2); const mat=new T.MeshBasicMaterial({color:0x0b0907,transparent:true,opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3}); for(let i=0;i<12;i++){ const m=new T.Mesh(geo,mat); m.visible=false; scene.add(m); G.scorch.push(m); } }
   const m=G.scorch[G.scorchI=(G.scorchI+1)%G.scorch.length]; m.visible=true; m.position.set(pos.x,.02+G.scorchI*.0006,pos.z); m.scale.setScalar(r*rnd(.85,1.1)); m.rotation.y=rnd(0,6);
 }
 function explode(pos,o){
@@ -170,7 +229,6 @@ function explode(pos,o){
     }
   }
   if(pos.y<.6) scorchMark(pos,big?2.2:1.5);
-  if(!G.boomLight){ G.boomLight=new T.PointLight(0xffb060,0,24,2); scene.add(G.boomLight); }
   G.boomLight.position.set(pos.x,pos.y+1,pos.z); G.boomT=big?.75:.6;
   AudioSys.play('explosion',pos,big?1.3:1);
   emitNoise(pos,55,'gunshot',null); G.combatT=Math.max(G.combatT,8);
@@ -179,9 +237,8 @@ function fireRocket(){
   const P=G.player; const f=V3(0,0,-1).applyQuaternion(camera.quaternion); const rng=mulberry32((++G.shotId)*31+G.seed); jitterDir(f,currentSpread()*DEG,rng);
   const right=V3(1,0,0).applyQuaternion(camera.quaternion), cp=camera.position;
   const pos=cp.clone().addScaledVector(f,.7).addScaledVector(right,.1).add(V3(0,-.06,0));
-  const m=new T.Group(); const body=new T.Mesh(new T.CylinderGeometry(.03,.03,.5,8),hm(0x3a3d2e)); body.rotation.x=Math.PI/2; m.add(body);
-  const head=new T.Mesh(new T.SphereGeometry(.075,10,8),hm(0x50553e)); head.scale.z=1.6; head.position.z=.3; m.add(head);
-  m.position.copy(pos); m.lookAt(pos.clone().add(f)); scene.add(m);
+  const m=takeProjectile('rocket');
+  m.position.copy(pos); m.lookAt(pos.clone().add(f));
   W.rockets.push({mesh:m,pos:pos.clone(),vel:f.clone().multiplyScalar(46),age:0,trailT:0,done:false});
   G.rocketsFired=(G.rocketsFired||0)+1;
   AudioSys.play('rocket',null); emitNoise(P.pos,45,'gunshot',null);
@@ -201,7 +258,7 @@ function updateRockets(dt){
     const K=G.tank; if(K&&K.state!=='HIDDEN'){ const tz=tankRayZone(K,a,dir,Math.min(len,hitT)); if(tz){ hitT=tz.t; hit={type:'tank',zone:tz.zone}; } }
     if(!hit&&b.y<=.02){ hitT=Math.max(0,(a.y-.02)/Math.max(1e-4,a.y-b.y)*len); hit={type:'ground'}; }
     if(hit||r.age>3){
-      const p=hit?a.clone().addScaledVector(dir,hitT):b; r.done=true; scene.remove(r.mesh);
+      const p=hit?a.clone().addScaledVector(dir,hitT):b; r.done=true; r.mesh.visible=false;
       if(hit&&hit.type==='tankHull') tankRocketHit(tankZoneAt(K,p),p);
       else if(hit&&hit.type==='tank') tankRocketHit(hit.zone,p);
       explode(p.clone().addScaledVector(dir,-.25),{r:3.6,dmgE:170,dmgP:85,src:'player',kind:'rocket'});
@@ -210,7 +267,9 @@ function updateRockets(dt){
     r.pos.copy(b); r.mesh.position.copy(b); r.mesh.lookAt(b.clone().add(r.vel));
     r.trailT-=dt; if(r.trailT<=0){ r.trailT=.03; FX.puff(b,1,0xb8b0a0,.35,.9,V3(0,.2,0),.4); }
   }
-  W.rockets=W.rockets.filter(r=>!r.done);
+  let count=0;
+  for(const r of W.rockets)if(!r.done)W.rockets[count++]=r;
+  W.rockets.length=count;
 }
 
 /* =========================================================

@@ -238,6 +238,16 @@ function hurtPlayer(dmg,from){
 const raycaster=new T.Raycaster(); raycaster.far=200;
 let matricesFresh=false; function ensureMatrices(){ if(!matricesFresh){ scene.updateMatrixWorld(true); matricesFresh=true; } }
 function computeDamage(base,dist,falloff,mult){ const [s,e,mn]=falloff; let f=1; if(dist>s) f=dist>=e?mn:lerp(1,mn,(dist-s)/(e-s)); return base*f*mult; }
+// O Three r128 usa a caixa local antes dos triângulos apenas quando ela
+// já foi calculada. Preparar no carregamento evita o pico no primeiro tiro.
+function prepareShotBounds(){
+  for(const m of W.shootables){
+    const g=m.geometry;
+    if(!m.isMesh||m.isSkinnedMesh||!g||g.morphAttributes.position)continue;
+    if(!g.boundingSphere)g.computeBoundingSphere();
+    if(!g.boundingBox)g.computeBoundingBox();
+  }
+}
 function resolveShot(o){
   ensureMatrices();
   raycaster.set(o.origin,o.dir); raycaster.far=o.far||200;

@@ -249,7 +249,7 @@ function updateRaid06(dt){
   for(const b of G.bombs){ if(b.done||G.raidT<b.t) continue; b.done=true;
     let x=b.x, z=b.z; if(Math.hypot(P.pos.x-x,P.pos.z-z)<7.5&&!b.big){ continue; }
     explode(V3(x,.3,z),{r:b.big?6:4.6,dmgE:200,dmgP:b.big?60:75,src:'tank',kind:b.big?'wreck':'shell'});
-    if(G.fires.length<7) G.fires.push({x,z,L:G.fires.length<3?(()=>{ const l=new T.PointLight(0xff8a3a,2,18,1.6); l.position.set(x,2,z); scene.add(l); return l; })():null}); }
+    if(G.fires.length<7) G.fires.push({x,z,L:fireLightAt(G.fires.length,x,z)}); }
   for(const f of G.fires){ if(Math.random()<dt*6) FX.puff(V3(f.x+rnd(-1,1),1.2,f.z+rnd(-1,1)),1,Math.random()<.5?0xff9a40:0x2a2420,Math.random()<.5?.8:1.6,Math.random()<.5?.6:3,V3(0,1.4,0),.6); if(f.L) f.L.intensity=1.6+Math.random()*.8; }
 }
 function update06(dt){
