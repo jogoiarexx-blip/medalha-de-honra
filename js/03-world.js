@@ -85,13 +85,20 @@ function addSolidOnly(x0,x1,z0,z1,h,y0=0,cover=false){ const s={minX:x0,maxX:x1,
 
 /* --- colisão círculo × AABB (XZ) --- */
 function resolveCircle(p,r,y0,y1){
-  for(let it=0;it<2;it++) for(const s of W.solids){
-    if(!s.active||s.maxY<=y0+.28||s.minY>=y1) continue;
-    const cx=clamp(p.x,s.minX,s.maxX), cz=clamp(p.z,s.minZ,s.maxZ); const dx=p.x-cx, dz=p.z-cz, d2=dx*dx+dz*dz;
-    if(d2>=r*r) continue;
-    if(d2>1e-9){ const d=Math.sqrt(d2), k=(r-d)/d; p.x+=dx*k; p.z+=dz*k; }
-    else { const l=p.x-s.minX, rr=s.maxX-p.x, b=p.z-s.minZ, f=s.maxZ-p.z, m=Math.min(l,rr,b,f);
-      if(m===l) p.x=s.minX-r; else if(m===rr) p.x=s.maxX+r; else if(m===b) p.z=s.minZ-r; else p.z=s.maxZ+r; }
+  for(let it=0;it<2;it++){
+    let list=solidCandidates(p.x,p.z,p.x,p.z,r);
+    for(let i=0;i<list.length;i++){
+      const s=list[i];
+      if(!s.active||s.maxY<=y0+.28||s.minY>=y1) continue;
+      const cx=clamp(p.x,s.minX,s.maxX), cz=clamp(p.z,s.minZ,s.maxZ); const dx=p.x-cx, dz=p.z-cz, d2=dx*dx+dz*dz;
+      if(d2>=r*r) continue;
+      if(d2>1e-9){ const d=Math.sqrt(d2), k=(r-d)/d; p.x+=dx*k; p.z+=dz*k; }
+      else { const l=p.x-s.minX, rr=s.maxX-p.x, b=p.z-s.minZ, f=s.maxZ-p.z, m=Math.min(l,rr,b,f);
+        if(m===l) p.x=s.minX-r; else if(m===rr) p.x=s.maxX+r; else if(m===b) p.z=s.minZ-r; else p.z=s.maxZ+r; }
+      // Um empurrão pode levar até outra célula. Continue a partir do
+      // próximo sólido na ordem original, inclusive em cantos e paredes finas.
+      if(list!==W.solids){i=W.solids.indexOf(s);list=W.solids;}
+    }
   }
 }
 /* --- segmento × AABB (3D), retorna primeiro impacto --- */
@@ -102,10 +109,58 @@ function slab(a,d,mn,mx,st){
   if(tb<st.t1) st.t1=tb;
   return st.t0<=st.t1;
 }
+// Índice por faixas de 4 m nos eixos X e Z. Cada bit representa um
+// sólido na ordem de criação. As faixas externas incluem todo o excedente.
+function solidBand(x){return Math.max(0,Math.min(63,Math.floor(x*.25)+32));}
+function buildSolidIndex(){
+  const solids=W.solids,count=solids.length,words=Math.ceil(count/32);
+  const masks=new Int32Array(4*64*words);
+  for(let i=0;i<count;i++){
+    const s=solids[i],bit=1<<(i&31),word=i>>>5;
+    // A posição dos veículos pode mudar mesmo entre dois testes no mesmo passo.
+    const moving=s.tank||s.truck||s.mobile||s.door||
+      !(s.minX<=s.maxX&&s.minZ<=s.maxZ);
+    const x0=moving?0:solidBand(s.minX),x1=moving?63:solidBand(s.maxX);
+    const z0=moving?0:solidBand(s.minZ),z1=moving?63:solidBand(s.maxZ);
+    for(let k=0;k<64;k++){
+      if(k>=x0)masks[k*words+word]|=bit;
+      if(k<=x1)masks[(64+k)*words+word]|=bit;
+      if(k>=z0)masks[(128+k)*words+word]|=bit;
+      if(k<=z1)masks[(192+k)*words+word]|=bit;
+    }
+  }
+  W.solidIndex={solids,count,words,masks,hits:[]};
+}
+// A lista temporária só vale até a próxima consulta. Testes com callbacks
+// usam a lista original, pois um filtro pode fazer outra consulta.
+function solidCandidates(ax,az,bx,bz,pad){
+  const grid=W.solidIndex;
+  if(!grid||grid.solids!==W.solids||grid.count!==W.solids.length||
+     !Number.isFinite(ax+az+bx+bz+pad))return W.solids;
+  const {words,masks,hits,solids}=grid;
+  const x0=(64+solidBand(Math.min(ax,bx)-pad))*words;
+  const x1=solidBand(Math.max(ax,bx)+pad)*words;
+  const z0=(192+solidBand(Math.min(az,bz)-pad))*words;
+  const z1=(128+solidBand(Math.max(az,bz)+pad))*words;
+  let n=0;
+  for(let i=0;i<words;i++){
+    let bits=masks[x0+i]&masks[x1+i]&masks[z0+i]&masks[z1+i];
+    while(bits){
+      const index=31-Math.clz32(bits&-bits);
+      hits[n++]=solids[i*32+index];
+      bits&=bits-1;
+    }
+  }
+  hits.length=n;
+  return hits;
+}
+const _rectState={t0:0,t1:1,sign:0,axisHit:false};
 const _st={t0:0,t1:1,sign:0,axisHit:false};
 function segFirst(ax,ay,az,bx,by,bz,filter){
   const dx=bx-ax, dy=by-ay, dz=bz-az; let best=1.0001, bs=null, bAxis=-1, bSign=0;
-  for(const s of W.solids){
+  // Inclui a tolerância do impacto no final do segmento (best = 1.0001).
+  const list=filter?W.solids:solidCandidates(ax,az,ax+dx*best,az+dz*best,1e-7);
+  for(const s of list){
     if(!s.active) continue; if(filter && !filter(s)) continue;
     const st=_st; st.t0=0; st.t1=best; st.sign=0; let axis=-1;
     st.axisHit=false; if(!slab(ax,dx,s.minX,s.maxX,st)) continue; if(st.axisHit){axis=0;}
@@ -116,12 +171,12 @@ function segFirst(ax,ay,az,bx,by,bz,filter){
   return bs?{t:best,solid:bs,axis:bAxis,sign:bSign}:null;
 }
 function segRect(x1,z1,x2,z2,a,b,c,d){
-  const st={t0:0,t1:1,sign:0,axisHit:false};
+  const st=_rectState; st.t0=0; st.t1=1;
   if(!slab(x1,x2-x1,a,b,st)) return false; if(!slab(z1,z2-z1,c,d,st)) return false; return true;
 }
 function segClear2D(x1,z1,x2,z2,r,npc){
   if(W.walk&&W.walk.length) return segClear2DH(x1,z1,x2,z2,r,npc);
-  for(const s of W.solids){
+  for(const s of solidCandidates(x1,z1,x2,z2,r+1e-7)){
     if(!s.active||s.maxY<.3||s.minY>1.6) continue;
     if(npc && s.door && s.door.npc) continue;
     if(segRect(x1,z1,x2,z2,s.minX-r,s.maxX+r,s.minZ-r,s.maxZ+r)) return false;
@@ -156,10 +211,11 @@ function lightAt(x,z){
 
 /* --- navegação por grafo de pontos --- */
 function buildNav(){
-  const N=W.nav.nodes; W.nav.edges=N.map(()=>[]);
+  const N=W.nav.nodes,link=W.nav.link||17; W.nav.edges=N.map(()=>[]);
   for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){
-    const d=Math.hypot(N[i].x-N[j].x,N[i].z-N[j].z);
-    if(d<(W.nav.link||17) && segClear2D(N[i].x,N[i].z,N[j].x,N[j].z,.36,true)){ W.nav.edges[i].push(j); W.nav.edges[j].push(i); }
+    const dx=N[i].x-N[j].x,dz=N[i].z-N[j].z;
+    if(Math.abs(dx)>=link||Math.abs(dz)>=link)continue;
+    if(Math.hypot(dx,dz)<link && segClear2D(N[i].x,N[i].z,N[j].x,N[j].z,.36,true)){ W.nav.edges[i].push(j); W.nav.edges[j].push(i); }
   }
 }
 // Só os doze primeiros são consultados. Mantém empates na ordem do mapa,
