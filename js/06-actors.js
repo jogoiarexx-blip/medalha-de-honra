@@ -296,9 +296,9 @@ class Enemy extends Actor{
     const ang=Math.abs(angDiff(this.yaw+this.headYaw,Math.atan2(dx,dz)));
     if(ang>fov && dist>2.2) return 0;
     const ey=this.eyeY();
-    const blockedHead=segFirst(this.pos.x,ey,this.pos.z,tx,info.head,tz,s=>!s.door||s.active);
-    const blockedChest=segFirst(this.pos.x,ey,this.pos.z,tx,info.chest,tz);
-    if(blockedHead&&blockedChest) return 0;
+    // Se a cabeça já estiver visível, o peito não muda a decisão.
+    if(segFirst(this.pos.x,ey,this.pos.z,tx,info.head,tz)&&
+       segFirst(this.pos.x,ey,this.pos.z,tx,info.chest,tz))return 0;
     if(combat) return 1;
     return clamp(1-dist/range,0,1)*(ang<28*DEG?1:.55)+.12;
   }

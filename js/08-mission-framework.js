@@ -77,6 +77,7 @@ function newMission(levelId,diff,save){
   G.refs=L.build()||{};
   polishLevel(L);
   finishSurfaces();
+  buildSolidIndex();
   buildCovers();
   G.flashLight=new T.PointLight(0xffd090,0,9,2); scene.add(G.flashLight);
   G.lanternLight=new T.PointLight(0xffc98a,0,11,1.5); scene.add(G.lanternLight);
@@ -110,7 +111,7 @@ function buildCovers(){
     for(const [x,z,nx,nz] of pts){ const fh=heightAt(x,z); if(Math.abs(s.minY-fh)>.5&&!(s.minY<=fh&&s.maxY>fh+.5)) continue; if(!insideSolid(x,z,.32)) W.covers.push({x,z,nx,nz,h:s.maxY-fh,occupant:null}); }
   }
 }
-function insideSolid(x,z,r){ const h=heightAt(x,z); for(const t of W.solids){ if(!t.active) continue; if(t.walk){ if(t.maxY<=h+.42) continue; } else if(t.maxY<h+.3||t.minY>h+1.6) continue; if(x>t.minX-r&&x<t.maxX+r&&z>t.minZ-r&&z<t.maxZ+r) return true; } return false; }
+function insideSolid(x,z,r){ const h=heightAt(x,z); for(const t of solidCandidates(x,z,x,z,r+1e-7)){ if(!t.active) continue; if(t.walk){ if(t.maxY<=h+.42) continue; } else if(t.maxY<h+.3||t.minY>h+1.6) continue; if(x>t.minX-r&&x<t.maxX+r&&z>t.minZ-r&&z<t.maxZ+r) return true; } return false; }
 function applyLoadout(levelId){
   const L=LEVELS[levelId], P=G.player; if(!L.loadout) return;
   const c=campaign().carry;

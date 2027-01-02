@@ -13,16 +13,28 @@ function heightAt(x,z){
   for(let i=0;i<L.length;i++){ const s=L[i]; if(s.active&&x>=s.minX&&x<=s.maxX&&z>=s.minZ&&z<=s.maxZ&&s.maxY>h) h=s.maxY; }
   return h;
 }
+// Amostras de uma rota por vez, com a mesma precisão dos números JS.
+let pathSamples=new Float64Array(3*96);
 function segClear2DH(x1,z1,x2,z2,r,npc){
-  const len=Math.hypot(x2-x1,z2-z1), n=Math.max(1,Math.ceil(len/.3)), xs=[], zs=[], hs=[];
+  const len=Math.hypot(x2-x1,z2-z1), n=Math.max(1,Math.ceil(len/.3));
+  if(3*(n+1)>pathSamples.length)pathSamples=new Float64Array(6*(n+1));
+  const samples=pathSamples;
   let hmin=1e9, hmax=-1e9;
-  for(let i=0;i<=n;i++){ const t=i/n, x=x1+(x2-x1)*t, z=z1+(z2-z1)*t, h=heightAt(x,z); if(i>0&&Math.abs(h-hs[i-1])>.42) return false; xs.push(x); zs.push(z); hs.push(h); if(h<hmin)hmin=h; if(h>hmax)hmax=h; }
-  for(const s of W.solids){
+  for(let i=0;i<=n;i++){
+    const t=i/n, x=x1+(x2-x1)*t, z=z1+(z2-z1)*t, h=heightAt(x,z);
+    if(i>0&&Math.abs(h-samples[3*i-1])>.42)return false;
+    samples[3*i]=x;samples[3*i+1]=z;samples[3*i+2]=h;
+    if(h<hmin)hmin=h;if(h>hmax)hmax=h;
+  }
+  for(const s of solidCandidates(x1,z1,x2,z2,r+1e-7)){
     if(!s.active) continue;
     if(s.walk){
       if(s.maxY<=hmin+.42) continue;
       if(!segRect(x1,z1,x2,z2,s.minX-r,s.maxX+r,s.minZ-r,s.maxZ+r)) continue;
-      for(let i=0;i<=n;i++){ if(xs[i]>s.minX-r&&xs[i]<s.maxX+r&&zs[i]>s.minZ-r&&zs[i]<s.maxZ+r&&s.maxY>hs[i]+.42) return false; }
+      for(let j=0;j<=3*n;j+=3){
+        if(samples[j]>s.minX-r&&samples[j]<s.maxX+r&&samples[j+1]>s.minZ-r&&
+           samples[j+1]<s.maxZ+r&&s.maxY>samples[j+2]+.42)return false;
+      }
       continue;
     }
     if(s.maxY<hmin+.3||s.minY>hmax+1.6) continue;
